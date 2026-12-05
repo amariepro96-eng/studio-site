@@ -1002,6 +1002,11 @@ export default function ClientFile({ id, studioName }) {
               {essai && <span className="tag essai">{rec.demo ? 'Démo' : 'Essai'}</span>}
             </h1>
             <p className="muted">{[rec.contact, rec.formula && `Formule ${rec.formula}`, `Dossier créé ${timeAgo(rec.createdAt)}`].filter(Boolean).join(' — ')}</p>
+            {rec.journalRelances?.[0] && (
+              <p className="muted small">
+                Dernière relance envoyée par Jarvis : {{ questionnaire: 'questionnaire', choix: 'choix du modèle', facture: 'règlement' }[rec.journalRelances[0].type] || rec.journalRelances[0].type}, le {fmtDate(rec.journalRelances[0].le)}.
+              </p>
+            )}
           </div>
           <span className={`turn-badge turn-${rec.status === 'live' ? 'done' : stage.waiting}`}>{rec.status === 'live' ? 'Terminé' : stage.waiting === 'agence' ? 'À vous de jouer' : 'En attente du client'}</span>
         </div>
