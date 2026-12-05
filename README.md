@@ -63,7 +63,7 @@ Sans stockage, l'espace agence affiche la marche à suivre. En local (`npm run d
 | `EMAIL_FROM_NAME` | Nom affiché comme expéditeur (défaut : le nom du studio dans Réglages) | Non |
 | `DRIVE_WEBHOOK_URL` | Adresse de l'application Web du script « Automatisation dossiers clients » (finit par `/exec`) | Pour Google Drive |
 | `DRIVE_WEBHOOK_SECRET` | Clé affichée par **Clients › Connecter Studio Site** dans le tableau Suivi clients | Pour Google Drive |
-| `JARVIS_CLE` | Clé de la porte de Jarvis (lecture seule), 32 caractères au moins, la même que dans Jarvis | Non (sinon la porte reste fermée) |
+| `JARVIS_CLE` | Clé de la porte de Jarvis (lecture et relances après accord), 32 caractères au moins, la même que dans Jarvis | Non (sinon la porte reste fermée) |
 
 ### Mise en ligne automatique
 
@@ -90,11 +90,13 @@ Chaque site livré a son espace, ouvert depuis le dossier du client (bloc **Espa
 
 Un site qui a un espace client se modifie depuis Studio Site (dossier ou vue agence), plus à la main dans GitHub : une modification faite directement dans le dépôt serait remplacée à la publication suivante.
 
-### Porte de Jarvis (lecture seule)
+### Porte de Jarvis (lecture, puis relances après accord)
 
 Jarvis, l'assistant personnel de l'agence, lit l'état de Studio Site par `GET /api/jarvis` avec l'en-tête `Authorization: Bearer <JARVIS_CLE>` : les dossiers clients (étape, ce qui est attendu et de qui, prochaine action, demandes des espaces clients), l'onglet Contrôle (état de chaque site, problèmes, journal) et les finances du mois. Il prévient l'agence sur son téléphone (questionnaire reçu, modèle choisi, site en panne…) et répond à la voix.
 
-Garde-fous : porte fermée tant que `JARVIS_CLE` (32 caractères au moins) n'est pas réglée dans Vercel ; lecture seule (toute autre méthode est refusée) ; jamais de coordonnées de client, de lien privé (questionnaire, propositions, espace client), de photo ni de clé dans la réponse ; essais et client de démo comptés à part ; au-delà de 10 essais ratés en une heure, l'adresse n'est plus écoutée. La clé ne donne accès qu'à cette route, jamais à l'espace agence. Pour la changer : nouvelle valeur dans Vercel et dans Jarvis (`bash regler_studio.sh relier`), puis redéployer.
+Garde-fous : porte fermée tant que `JARVIS_CLE` (32 caractères au moins) n'est pas réglée dans Vercel ; lecture seule (toute autre méthode est refusée) ; jamais de coordonnées de client, de lien privé (questionnaire, propositions, espace client), de photo ni de clé dans la réponse ; essais et client de démo comptés à part ; au-delà de 10 essais ratés en une heure, l'adresse n'est plus écoutée. La clé ne donne accès qu'aux routes de Jarvis, jamais à l'espace agence. Les dossiers y sont désignés par une référence tirée de la clé, jamais par leur identifiant (qui sert de lien privé). Pour la changer : nouvelle valeur dans Vercel et dans Jarvis (`bash regler_studio.sh relier`), puis redéployer.
+
+**Relances (porte 1.1).** `POST /api/jarvis/relance` avec `{ ref, type, envoyer }` : `type` = `questionnaire` (questionnaire pas terminé), `choix` (propositions en attente du choix) ou `facture` (règlement en retard). Avec `envoyer: false`, Studio Site renvoie seulement l'aperçu (destinataire masqué, lien privé remplacé par « [lien privé du client] ») : Jarvis le lit à l'agence et n'envoie qu'après son oui. L'e-mail part par Brevo, au nom du studio, réponse vers l'e-mail de l'agence (Réglages). Garde-fous : seulement si l'étape du dossier s'y prête et si le client a une adresse e-mail ; une relance du même genre tous les deux jours au plus ; 20 envois par heure au plus. Chaque envoi est noté dans le dossier (« Dernière relance envoyée par Jarvis »).
 
 ### Agent d'inspiration
 
@@ -170,7 +172,7 @@ src/server/store.js       Stockage (Vercel Blob privé, lecture cohérente, écr
 src/server/publish.js     Mise en ligne automatique (GitHub + Vercel)
 src/server/espace.js      Espace client : liens, appareils, versions, publication
 src/server/mail.js        E-mails par Brevo (facultatif)
-src/server/jarvis.js      Porte de Jarvis (lecture seule) : accès par clé, état des dossiers, Contrôle et finances
+src/server/jarvis.js      Porte de Jarvis : accès par clé, état des dossiers, Contrôle et finances ; relances aux clients (1.1)
 src/server/drive.js       Rangement dans Google Drive : fiche brief, photos, .zip des versions (facultatif)
 src/server/inspiration.js Agent d'inspiration : recherche, visites, analyses, pistes, bibliothèque, relances
 src/server/navigateur.js  Navigateur sans écran : gardien d'adresses, robots.txt, bannières, captures, relevé
