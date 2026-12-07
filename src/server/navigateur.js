@@ -7,6 +7,7 @@
 // formulaire n'est rempli. Les captures restent privées, dans l'espace agence.
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import { mesurerDesign, nettoyerDesign } from '../engine/mesures.js';
 
 export const AGENT = 'StudioSiteInspiration';
 const UA_BUREAU = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 ${AGENT}/1.0`;
@@ -422,6 +423,7 @@ export async function visiterSite(browser, url, { interieures = 2 } = {}) {
   const bureau = await contexte(browser, {}, sure);
   let final = url;
   let rel;
+  let designBureau = null;
   try {
     const page = await bureau.newPage();
     await ouvrir(page, url);
@@ -431,6 +433,9 @@ export async function visiterSite(browser, url, { interieures = 2 } = {}) {
     await defiler(page, HAUT_BUREAU);
     rel = await page.evaluate(releve);
     rel.couleurs = (rel.couleurs || []).map(enHex).filter(Boolean);
+    // Mesures de mise en forme (tailles, interlignes, espaces, boutons) : bornées avant d'être gardées
+    designBureau = await page.evaluate(mesurerDesign).catch(() => null);
+    rel.design = nettoyerDesign(designBureau);
     captures.push({ nom: 'ecran', buffer: await capture(page, 900, { pleinePage: false }), page: final });
     captures.push({ nom: 'accueil', buffer: await capture(page, HAUT_BUREAU), page: final });
     pages.push({ url: final, titre: rel.titre });
@@ -463,6 +468,8 @@ export async function visiterSite(browser, url, { interieures = 2 } = {}) {
     await ouvrir(page, final);
     await bannieres(page);
     await defiler(page, HAUT_MOBILE);
+    const designMobile = await page.evaluate(mesurerDesign).catch(() => null);
+    if (designBureau && designMobile) rel.design = nettoyerDesign(designBureau, designMobile);
     captures.push({ nom: 'mobile', buffer: await capture(page, HAUT_MOBILE), page: page.url() });
   } catch {
     // Sans capture téléphone, la fiche reste utile

@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { STATUTS_INSPIRATION, labelFonctionnalite, nomArchetype, dejaDansLeBrief } from '../../engine/inspiration.js';
 import { TRAME_MAP } from '../../engine/trames.js';
+import { lignesReperes } from '../../engine/mesures.js';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '');
-export const SOURCES = { actuel: 'Son site actuel', client: 'Cité par le client', metier: 'Même métier', collecte: 'Collecte' };
+export const SOURCES = { actuel: 'Son site actuel', client: 'Cité par le client', metier: 'Même métier', leader: 'Très visité', collecte: 'Collecte' };
 export const vignette = (s) => (s?.vignette ? `/api/agence/inspiration/captures/${s.vignette}?v=${encodeURIComponent(s.visiteLe || '')}` : '');
 
 export default function InspirationDossier({ rec }) {
@@ -126,6 +127,31 @@ export default function InspirationDossier({ rec }) {
                   </li>
                 ))}
               </ul>
+            </>
+          )}
+          {(p.miseEnForme?.length > 0 || p.reperes) && (
+            <>
+              <h3>Mise en forme</h3>
+              {p.miseEnForme?.length > 0 && (
+                <ul className="insp-idees">
+                  {p.miseEnForme.map((x, i) => (
+                    <li key={i}>{x}</li>
+                  ))}
+                </ul>
+              )}
+              {p.reperes && (
+                <details className="insp-mesures">
+                  <summary className="small">
+                    Mesures relevées sur {p.reperes.nb} site{p.reperes.nb > 1 ? 's' : ''} du métier
+                    {p.reperes.tresVisites ? `, dont ${p.reperes.tresVisites} très visité${p.reperes.tresVisites > 1 ? 's' : ''}` : ''}
+                  </summary>
+                  <ul className="insp-liste small">
+                    {lignesReperes(p.reperes).map((x, i) => (
+                      <li key={i}>{x}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </>
           )}
           {p.atouts?.length > 0 && (

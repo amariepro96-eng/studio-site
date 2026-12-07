@@ -8,6 +8,7 @@ import { SECTORS } from '../../engine/questions.js';
 import { FONCTIONNALITES, DANS_LE_BRIEF, labelFonctionnalite, nomArchetype } from '../../engine/inspiration.js';
 import { TRAME_MAP, TRAMES_INSPIRATION } from '../../engine/trames.js';
 import { SOURCES, vignette } from './InspirationDossier.jsx';
+import { lignesReperes, niveauFrequentation, reperesDe, resumeDesign } from '../../engine/mesures.js';
 import Collecte from './Collecte.jsx';
 
 const fmtJour = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
@@ -71,6 +72,7 @@ function Fiche({ id, usage = 0, onFermer, onRetire }) {
                 </a>{' '}
                 {a.specialite ? ` · ${a.specialite}` : ''} · vu le {fmtJour(fiche.visiteLe)} · <span title={`Intérêt ${a.note}/5`}>{etoiles(a.note)}</span>
                 {a.originalite ? ` · originalité ${a.originalite}/5` : ''}
+                {fiche.frequentation ? ` · fréquentation : ${niveauFrequentation(fiche.frequentation.rang).label.toLowerCase()}` : ''}
                 {fiche.source ? ` · ${SOURCES[fiche.source] || ''}` : ''}
               </p>
             )}
@@ -142,6 +144,17 @@ function Fiche({ id, usage = 0, onFermer, onRetire }) {
                     <br />
                     Texte : {a.typographies.texte || '—'}
                   </p>
+                </>
+              )}
+              {fiche.releve?.design && (
+                <>
+                  <h3>Mesures de la page</h3>
+                  <ul className="insp-liste small">
+                    {lignesReperes(reperesDe([{ design: resumeDesign(fiche.releve.design) }], { min: 1 }), { seul: true }).map((x, i) => (
+                      <li key={i}>{x}</li>
+                    ))}
+                    {fiche.frequentation?.rang > 0 && <li>Rang {fiche.frequentation.rang.toLocaleString('fr-FR')} dans le classement mondial des sites les plus visités (Tranco).</li>}
+                  </ul>
                 </>
               )}
               {a.styleProche && (
@@ -318,6 +331,56 @@ function Catalogue({ sites, onFonction, onOuvrir }) {
   );
 }
 
+// Repères de mise en forme d'un métier : ce que font les sites mesurés, les plus visités comptant davantage
+function MiseEnForme({ sites, onOuvrir }) {
+  const mesures = sites.filter((s) => s.design);
+  const r = reperesDe(mesures.map((s) => ({ design: s.design, rang: s.rang, note: s.note })));
+  const visites = sites.filter((s) => (s.rang || 0) > 0).sort((a, b) => a.rang - b.rang);
+  return (
+    <div className="insp-catalogue">
+      <section>
+        <h2>Repères de mise en forme</h2>
+        {r ? (
+          <>
+            <p className="muted small">
+              Mesurés dans {r.nb} site{r.nb > 1 ? 's' : ''}
+              {r.tresVisites ? `, dont ${r.tresVisites} parmi les plus visités` : ''}. Ce sont des médianes : les sites les plus visités et les mieux notés comptent davantage.
+            </p>
+            <ul className="insp-liste">
+              {lignesReperes(r).map((x, i) => (
+                <li key={i}>{x}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="muted small">
+            Pas encore assez de sites mesurés ici. L’agent mesure chaque site qu’il visite (tailles de texte, espacements, boutons, couleurs) : lance une actualisation « Les plus visités » pour ce métier.
+          </p>
+        )}
+      </section>
+      {visites.length > 0 && (
+        <section>
+          <h2>Les plus visités</h2>
+          <p className="muted small">Classement mondial Tranco (gratuit, mis à jour chaque jour). Les visites exactes ne sont pas publiques.</p>
+          <ul className="insp-trouvailles">
+            {visites.slice(0, 20).map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => onOuvrir(s.id)}>
+                  <strong>{s.nom}</strong>
+                  <span className="muted small">
+                    {niveauFrequentation(s.rang).label} · rang {Number(s.rang).toLocaleString('fr-FR')}
+                    {s.design ? '' : ' · pas encore mesuré'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 export default function Inspiration({ studioName, dossierId = '', siteInitial = '' }) {
   const [sites, setSites] = useState(null);
   const [dossier, setDossier] = useState(null);
@@ -377,6 +440,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
     );
     if (tri === 'notes') out.sort((a, b) => (b.note || 0) - (a.note || 0));
     if (tri === 'originaux') out.sort((a, b) => (b.originalite || 0) - (a.originalite || 0) || (b.note || 0) - (a.note || 0));
+    if (tri === 'visites') out.sort((a, b) => (a.rang > 0 ? a.rang : Infinity) - (b.rang > 0 ? b.rang : Infinity));
     return out;
   }, [duMetier, texte, tri, fonction]);
   const fonctionsPresentes = useMemo(() => FONCTIONNALITES.filter((f) => duMetier.some((s) => (s.fonctionnalites || []).includes(f.id))), [duMetier]);
@@ -432,6 +496,9 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
             <button type="button" role="tab" aria-selected={vue === 'fonctions'} className={vue === 'fonctions' ? 'on' : ''} onClick={() => setVue('fonctions')}>
               Fonctionnalités
             </button>
+            <button type="button" role="tab" aria-selected={vue === 'forme'} className={vue === 'forme' ? 'on' : ''} onClick={() => setVue('forme')}>
+              Mise en forme
+            </button>
           </div>
         )}
 
@@ -472,6 +539,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
                     <option value="recents">Les plus récents</option>
                     <option value="notes">Les mieux notés</option>
                     <option value="originaux">Les plus originaux</option>
+                    <option value="visites">Les plus visités</option>
                   </select>
                 </label>
               </>
@@ -501,6 +569,8 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
           />
         )}
 
+        {vue === 'forme' && !dossierId && sites && sites.length > 0 && <MiseEnForme sites={duMetier} onOuvrir={ouvrir} />}
+
         {vue === 'sites' && sites && sites.length > 0 && liste.length === 0 && <p className="muted">Aucun site ne correspond.</p>}
 
         {vue === 'sites' && (
@@ -518,6 +588,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
                   <span className="muted small">
                     {s.specialite || (s.metiers || []).map(metierLabel).slice(0, 2).join(' · ')}
                     {s.originalite >= 4 ? ' · très original' : ''}
+                    {niveauFrequentation(s.rang).poids >= 2 ? ' · très visité' : ''}
                     {s.source && SOURCES[s.source] && s.source !== 'metier' && s.source !== 'collecte' ? ` · ${SOURCES[s.source]}` : ''}
                   </span>
                 </span>
