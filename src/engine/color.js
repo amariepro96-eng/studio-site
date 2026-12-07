@@ -40,7 +40,9 @@ export function mix(a, b, t) {
 
 // Texte lisible posé sur une couleur de fond
 export function onColor(bg) {
-  return contrast(bg, '#ffffff') >= 3.2 ? '#ffffff' : '#111111';
+  // Blanc s'il est bien lisible (4,5:1) ; sinon la plus lisible des deux
+  const blanc = contrast(bg, '#ffffff');
+  return blanc >= 4.5 || blanc >= contrast(bg, '#111111') ? '#ffffff' : '#111111';
 }
 
 // Ajuste une couleur jusqu'à obtenir un contraste suffisant sur un fond

@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "build:demo": "node scripts/build-artifact.mjs"
+    "build:demo": "node scripts/build-artifact.mjs",
+    "audit:look-ia": "node scripts/audit-look-ia.mjs"
   },
   "engines": {
     "node": ">=22.17"

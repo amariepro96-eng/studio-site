@@ -14,7 +14,7 @@ export const BASE_LABELS = {
   editorial: 'Magazine',
   luxe: 'Nuit dorée',
   artisan: 'Terre cuite',
-  tech: 'Dégradés',
+  tech: 'Aplats',
   ludique: 'Confettis',
   brutal: 'Béton',
   nature: 'Forêt',
@@ -373,7 +373,7 @@ export const FLAVORS = {
       fonts: { display: gf('Sora', '500;600;700'), body: gf('Inter', '400;500') },
       tokens: T({ radius: '18px', radiusLg: '26px', btnRadius: '999px', iconRadius: '14px', displayWeight: 600, tracking: '-0.03em', lh: 1.04, h1: 'clamp(2.6rem, 5.8vw, 5.2rem)', bodySize: '16.5px' }),
       palettes: [
-        { bg: '#0A0F1F', surface: '#121A33', text: '#EAF0FF', muted: '#9BA6C9', primary: '#5B8CFF', accent: '#8F45F5' },
+        { bg: '#0A0F1F', surface: '#121A33', text: '#EAF0FF', muted: '#9BA6C9', primary: '#5B8CFF', accent: '#F2B544' },
         { bg: '#0B1414', surface: '#122220', text: '#E6FFF9', muted: '#93B8B0', primary: '#2BD9A8', accent: '#5B8CFF' },
       ],
       heroes: ['panel', 'centered'],
@@ -382,16 +382,16 @@ export const FLAVORS = {
         ['hero', 'highlights:bento', 'offer:cards', 'offer2', 'gallery:grid', 'process:line', 'cta:boxed', 'info'],
         ['hero', 'offer:grid', 'offer2', 'band:plain', 'process:cards', 'reviews', 'cta:boxed', 'info'],
       ],
-      art: 'mesh',
+      art: 'soft',
       footerMode: 'deep',
       deco: [],
       divider: null,
       css: `
-.fl-aurora body{background:radial-gradient(1200px 600px at 15% -10%,color-mix(in srgb,var(--primary) 26%,transparent),transparent 60%),radial-gradient(900px 500px at 90% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 60%),var(--bg)}
+.fl-aurora body{background:radial-gradient(1100px 560px at 18% -12%,color-mix(in srgb,var(--primary) 16%,transparent),transparent 62%) fixed,var(--bg)}
 .fl-aurora .site-header{background:transparent}
 .fl-aurora .section.alt{background:color-mix(in srgb,var(--surface) 70%,transparent)}
 .fl-aurora .svc-card,.fl-aurora .feat-cards .feature,.fl-aurora .panel{background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid color-mix(in srgb,var(--text) 14%,transparent);backdrop-filter:blur(14px)}
-.fl-aurora .btn{box-shadow:0 10px 30px -10px var(--primary)}`,
+.fl-aurora .btn{box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}`,
     },
     {
       id: 'lime',
@@ -439,7 +439,7 @@ export const FLAVORS = {
       deco: [['blob', 'tr'], ['ring', 'bl']],
       divider: null,
       css: `
-.fl-clay .svc-card,.fl-clay .feat-cards .feature,.fl-clay .hero-visual,.fl-clay .btn{box-shadow:inset 0 -6px 0 rgba(0,0,0,.08),0 18px 30px -18px color-mix(in srgb,var(--primary) 55%,transparent)}
+.fl-clay .svc-card,.fl-clay .feat-cards .feature,.fl-clay .hero-visual,.fl-clay .btn{box-shadow:inset 0 -6px 0 rgba(0,0,0,.08),0 18px 30px -18px color-mix(in srgb,var(--text) 30%,transparent)}
 .fl-clay .svc-card,.fl-clay .feat-cards .feature{border:0;background:var(--surface)}
 .fl-clay .section.alt{background:color-mix(in srgb,var(--primary) 7%,var(--bg))}`,
     },
@@ -897,14 +897,14 @@ export const FLAVORS = {
         ['hero', 'marquee', 'offer:cards', 'offer2', 'gallery:bento', 'highlights:cards', 'reviews', 'cta:band', 'info'],
         ['hero', 'highlights:cards', 'gallery:grid', 'offer:grid', 'offer2', 'process:line', 'cta:band', 'info'],
       ],
-      art: 'mesh',
+      art: 'sunset',
       footerMode: 'deep',
       deco: [['ring', 'tr']],
       divider: null,
       css: `
-.fl-solaire .hero{background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 18%,var(--bg)),color-mix(in srgb,var(--accent) 22%,var(--bg)))}
-.fl-solaire .hero h1{background:linear-gradient(90deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
-.fl-solaire .cta-band,.fl-solaire .marquee{background:linear-gradient(90deg,var(--primary),var(--accent));color:#fff}`,
+.fl-solaire .hero{background:color-mix(in srgb,var(--primary) 12%,var(--bg))}
+.fl-solaire .hero h1{color:var(--primary-ink)}
+.fl-solaire .cta-band,.fl-solaire .marquee{background:var(--primary);color:var(--on-primary)}`,
     },
     {
       id: 'bauhaus',
@@ -1008,7 +1008,7 @@ export const FLAVORS = {
       css: `
 .fl-lavande .svc-card,.fl-lavande .feat-cards .feature{border:0;background:var(--bg);box-shadow:8px 8px 20px color-mix(in srgb,var(--text) 10%,transparent),-8px -8px 20px #fff}
 .fl-lavande .section.alt{background:var(--bg)}
-.fl-lavande .btn{box-shadow:0 10px 24px -10px var(--primary)}`,
+.fl-lavande .btn{box-shadow:0 8px 18px -10px color-mix(in srgb,var(--text) 45%,transparent)}`,
     },
   ],
 };
