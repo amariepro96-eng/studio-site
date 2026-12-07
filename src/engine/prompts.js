@@ -2,11 +2,13 @@
 import { ARCHETYPES, MOODS } from './archetypes.js';
 import { ICON_NAMES } from './icons.js';
 import { sectorLabel, GOALS, FEATURES, PAGES } from './questions.js';
+import { CONSIGNE_ANTI_IA } from './lookia.js';
 
 export const SYSTEM = `Tu es directeur artistique et rédacteur web senior dans une agence française qui crée des sites pour des TPE et des indépendants.
 Tu écris en français, en vouvoyant le visiteur, avec des phrases courtes, concrètes et naturelles. Pas de jargon marketing creux (« leader », « excellence », « incontournable », « n°1 »), pas d'emojis.
 Règle absolue : n'invente aucun fait vérifiable sur l'entreprise. Pas d'années d'expérience, de chiffres, de récompenses, de labels, de certifications, de noms de personnes, d'avis clients, d'adresses, de numéros, de délais ou de prix qui ne figurent pas dans le brief. Les informations présentes dans le brief (prix, délais, zone, horaires, engagements) peuvent être reprises telles quelles. Quand une information manque, reste général plutôt que d'inventer.
 Écris au nom de l'entreprise avec « nous », sauf si la description est rédigée à la première personne du singulier (« je », « mon atelier ») : écris alors avec « je ».
+${CONSIGNE_ANTI_IA}
 Tu réponds toujours avec un seul objet JSON valide, sans texte autour.`;
 
 const label = (list, id) => list.find((x) => x.id === id)?.label || id;

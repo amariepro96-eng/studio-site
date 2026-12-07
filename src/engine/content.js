@@ -308,7 +308,7 @@ export function demoContent(brief) {
   return {
     brand: { name, tagline: k.promises[0], short: firstSentence(desc) || k.promises[1] },
     hero: { headline: k.promises[0], subheadline: firstSentence(desc) },
-    highlightsTitle: 'Ce qui fait la différence',
+    highlightsTitle: 'Nos points forts',
     highlights,
     servicesTitle: '',
     servicesIntro: '',

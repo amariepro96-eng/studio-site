@@ -109,25 +109,25 @@ export const ARCHETYPES = [
   {
     id: 'tech',
     name: 'Moderne',
-    pitch: 'Moderne et dynamique : dégradés lumineux, cartes nettes, typographie géométrique.',
+    pitch: 'Moderne et net : aplats francs, cartes nettes, typographie géométrique.',
     fonts: { display: gf('Space Grotesk', '500;600;700'), body: gf('Plus Jakarta Sans', '400;500;600') },
     tokens: { radius: '16px', radiusLg: '24px', btnRadius: '999px', iconRadius: '12px', displayWeight: 600, tracking: '-0.03em', case: 'none', lh: 1.04, h1: 'clamp(2.6rem, 5.8vw, 5rem)', h1Big: 'clamp(3rem, 8vw, 6.8rem)', bodySize: '16.5px', sectionPad: 'clamp(72px, 8vw, 116px)' },
     palettes: [
-      { bg: '#F7F8FC', surface: '#FFFFFF', text: '#0E1330', muted: '#545B7A', primary: '#4C3BFF', accent: '#00A99A' },
-      { bg: '#0B1020', surface: '#141B36', text: '#E8ECFF', muted: '#9AA3C7', primary: '#7C6CFF', accent: '#2BD9C6' },
+      { bg: '#F5F5F1', surface: '#FFFFFF', text: '#111315', muted: '#55585E', primary: '#1F45E0', accent: '#E8461E' },
+      { bg: '#0F1012', surface: '#18191C', text: '#EDEDEA', muted: '#9B9C98', primary: '#F2683A', accent: '#7E9BFF' },
     ],
     variants: { nav: ['pill', 'bar'], hero: ['centered', 'split'], features: ['cards'], services: ['grid'], about: ['split'], cta: ['boxed', 'band'], footer: ['columns'], products: ['cards'] },
-    art: 'mesh',
+    art: 'grid',
     footerMode: 'deep',
     moods: { tech: 3, moderne: 2, pro: 1 },
     sectors: ['tech', 'conseil', 'education', 'sport', 'evenementiel', 'auto'],
     css: `
-.a-tech .hero{background:radial-gradient(55% 60% at 12% 8%,var(--primary-soft),transparent 70%),radial-gradient(45% 55% at 92% 18%,var(--accent-soft),transparent 70%)}
+.a-tech .hero{border-bottom:1px solid var(--line-soft)}
 .a-tech .feat-cards .feature,.a-tech .svc-card,.a-tech .cta-boxed .cta-box{background:var(--surface);border:1px solid var(--line-soft);box-shadow:0 1px 2px rgba(10,14,40,.05),0 12px 32px -12px rgba(10,14,40,.12)}
-.a-tech .f-icon{background:linear-gradient(135deg,var(--primary),var(--accent))!important;color:#fff!important}
-.a-tech .cta-boxed .cta-box{background:linear-gradient(120deg,var(--primary),var(--accent));color:#fff;border:0}
-.a-tech .cta-boxed .cta-box .btn{background:#fff;color:#0E1330}
-.a-tech .cta-boxed .cta-box p{color:rgba(255,255,255,.85)}`,
+.a-tech .f-icon{background:var(--primary)!important;color:var(--on-primary)!important}
+.a-tech .cta-boxed .cta-box{background:var(--primary);color:var(--on-primary);border:0}
+.a-tech .cta-boxed .cta-box .btn{background:var(--on-primary);color:var(--primary)}
+.a-tech .cta-boxed .cta-box p{color:var(--on-primary);opacity:.88}`,
   },
   {
     id: 'ludique',
@@ -277,7 +277,7 @@ export const ARCHETYPES = [
     fonts: { display: gf('Marcellus', '400'), body: gf('Mulish', '400;600;700') },
     tokens: { radius: '24px', radiusLg: '40px', btnRadius: '999px', iconRadius: '50%', displayWeight: 400, tracking: '0em', case: 'none', lh: 1.12, h1: 'clamp(2.4rem, 5.2vw, 4.4rem)', h1Big: 'clamp(2.8rem, 7vw, 6rem)', bodySize: '17px', sectionPad: 'clamp(72px, 8.5vw, 124px)' },
     palettes: [
-      { bg: '#FCF6F3', surface: '#F5E7E1', text: '#3A2E33', muted: '#77666C', primary: '#B4606F', accent: '#7FA393' },
+      { bg: '#FCF6F3', surface: '#F5E7E1', text: '#3A2E33', muted: '#77666C', primary: '#AD5A69', accent: '#7FA393' },
       { bg: '#F5F7FA', surface: '#E8ECF4', text: '#262B3A', muted: '#5F6578', primary: '#5E6FB0', accent: '#D99A84' },
     ],
     variants: { nav: ['center', 'pill'], hero: ['centered', 'split'], features: ['icons'], services: ['grid', 'alternate'], about: ['split', 'quote'], cta: ['boxed'], footer: ['columns'], products: ['cards'] },
@@ -288,7 +288,7 @@ export const ARCHETYPES = [
     css: `
 .a-doux .hero-visual,.a-doux .about-visual,.a-doux .alt-visual{border-radius:999px 999px var(--radius) var(--radius)!important}
 .a-doux .svc-card{background:var(--bg);border:0;box-shadow:0 10px 40px -18px rgba(80,40,50,.25)}
-.a-doux .cta-boxed .cta-box{background:linear-gradient(135deg,var(--primary-soft),var(--accent-soft))}`,
+.a-doux .cta-boxed .cta-box{background:var(--primary-soft)}`,
   },
 ];
 

@@ -4,8 +4,9 @@
 //   3. préparation des pages secondaires
 // Chaque réponse est contrôlée ; une réponse incomplète ou en échec est redemandée.
 // Avec l'IA branchée, aucun texte générique ne remplace jamais une réponse manquante.
-import { PARTS } from '../engine/prompts.js';
+import { PARTS, briefText } from '../engine/prompts.js';
 import { validatePart } from '../engine/validate.js';
+import { formulesTypeIA } from '../engine/lookia.js';
 import { demoContent, demoConcepts, normalizeConcepts, normalizeContent, conceptsToModels } from '../engine/content.js';
 
 export class GenerationError extends Error {
@@ -36,6 +37,12 @@ function wait(ms, signal) {
   });
 }
 
+// Formules toutes faites ajoutées par l'IA (celles déjà écrites par le client dans son brief ne comptent pas)
+export function formulesEnTrop(out, brief, seuil = 3) {
+  const dejaLa = new Set(formulesTypeIA(briefText(brief || {})));
+  return formulesTypeIA(JSON.stringify(out || {})).filter((f) => !dejaLa.has(f)).length >= seuil;
+}
+
 // Relance automatique : limite de débit, surcharge, délai dépassé, réponse incomplète
 async function withRetry(fn, { signal, onRetry } = {}) {
   for (let attempt = 0; ; attempt++) {
@@ -57,6 +64,8 @@ async function runStep(part, brief, runner, { signal, onPart }) {
         const out = await runner(part, brief, signal, { retry: attempt > 0 });
         const problems = validatePart(part, out, brief);
         if (problems.length) throw new GenerationError(`La réponse de l’IA était incomplète (${problems.join(' ; ')}).`, 'incomplete', part);
+        // Textes « plaquette » (formules toutes faites) : une seule nouvelle demande, jamais un blocage
+        if (attempt === 0 && formulesEnTrop(out, brief)) throw new GenerationError('Les textes de l’IA contenaient trop de formules toutes faites : nouvelle rédaction.', 'cliches', part);
         return out;
       },
       { signal, onRetry: () => onPart?.(part, 'retrying') }

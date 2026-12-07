@@ -16,6 +16,12 @@ import { accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsD
 const SERIF_FONTS = ['Fraunces', 'Cormorant Garamond', 'Young Serif', 'Lora', 'Alfa Slab One', 'Marcellus', 'Shippori Mincho', 'Playfair Display', 'Source Serif 4', 'Instrument Serif', 'Libre Caslon Display', 'Libre Caslon Text', 'Bodoni Moda', 'Cinzel', 'DM Serif Display', 'Alegreya', 'Zilla Slab', 'Gilda Display', 'EB Garamond', 'Libre Baskerville', 'Abril Fatface', 'Limelight', 'Prata', 'Italiana'];
 const LIGHT_ART = ['serif', 'soft', 'grid', 'leaf', 'blob', 'arch', 'confetti', 'sunset'];
 
+// « A, B et C » plutôt que « A · B · C »
+function listeEnPhrase(l) {
+  const x = l.filter(Boolean);
+  return x.length > 1 ? `${x.slice(0, -1).join(', ')} et ${x[x.length - 1]}` : x[0] || '';
+}
+
 // ---------- Modèle & thème ----------
 
 export function resolveModel(model) {
@@ -59,13 +65,19 @@ export function computeTheme(arch, paletteIndex, brandColor) {
   const brand = String(brandColor || '').trim();
   if (isHex(brand)) p.primary = brand.startsWith('#') ? brand : '#' + brand;
   const dark = luminance(p.bg) < 0.2;
+  // Texte secondaire et couleur d'accent écrite : lisibles (4,5:1) sur le fond, sur les sections de couleur
+  // et sur les pastilles teintées (étapes, icônes)
+  const lisible = (c, fonds) => fonds.reduce((x, f) => ensureContrast(x, f, 4.5), c);
+  const primarySoft = mix(p.primary, p.bg, dark ? 0.78 : 0.86);
   const t = {
     ...p,
+    muted: lisible(p.muted, [p.bg, p.surface]),
+    primaryInk: lisible(p.primary, [p.bg, p.surface, primarySoft]),
+    primarySoft,
     dark,
     third: p.third || mix(p.primary, p.accent, 0.5),
     onPrimary: onColor(p.primary),
     onAccent: onColor(p.accent),
-    primaryInk: ensureContrast(p.primary, p.bg, 4.5),
     primarySoft: mix(p.primary, p.bg, dark ? 0.78 : 0.86),
     accentSoft: mix(p.accent, p.bg, 0.8),
     primaryDeep: mix(p.primary, '#000000', 0.32),
@@ -112,7 +124,7 @@ function cssVars(arch, t) {
   const display = fontStack(arch.fonts.display);
   const body = fontStack(arch.fonts.body) || display;
   const r = parseInt(k.radius, 10) || 0;
-  return `:root{--bg:${t.bg};--surface:${t.surface};--text:${t.text};--muted:${t.muted};--primary:${t.primary};--on-primary:${t.onPrimary};--primary-ink:${t.primaryInk};--primary-soft:${t.primarySoft};--primary-deep:${t.primaryDeep};--accent:${t.accent};--on-accent:${t.onAccent};--accent-soft:${t.accentSoft};--third:${t.third};--line:${t.line};--line-soft:${t.lineSoft};--footer-bg:${t.footerBg};--footer-text:${t.footerText};--footer-line:${t.footerLine};--header-bg:${t.bg};--radius:${k.radius};--radius-lg:${k.radiusLg};--radius-sm:${r > 10 ? '10px' : k.radius};--btn-radius:${k.btnRadius};--icon-radius:${k.iconRadius};--font-display:${display};--font-body:${body};--display-weight:${k.displayWeight};--display-tracking:${k.tracking};--display-case:${k.case};--display-lh:${k.lh};--h1:${k.h1};--h1-big:${k.h1Big};--h1-page:clamp(2.3rem,4.8vw,4.2rem);--h2:clamp(1.85rem,3.4vw,3rem);--body-size:${k.bodySize};--section-pad:${k.sectionPad};--max:1200px;color-scheme:${t.dark ? 'dark' : 'light'}}`;
+  return `:root{--bg:${t.bg};--surface:${t.surface};--text:${t.text};--muted:${t.muted};--primary:${t.primary};--on-primary:${t.onPrimary};--primary-ink:${t.primaryInk};--primary-soft:${t.primarySoft};--primary-deep:${t.primaryDeep};--accent:${t.accent};--on-accent:${t.onAccent};--accent-soft:${t.accentSoft};--third:${t.third};--line:${t.line};--line-soft:${t.lineSoft};--footer-bg:${t.footerBg};--footer-text:${t.footerText};--footer-line:${t.footerLine};--header-bg:${t.bg};--radius:${k.radius};--radius-lg:${k.radiusLg};--radius-sm:${r > 10 ? '10px' : k.radius};--btn-radius:${k.btnRadius};--icon-radius:${k.iconRadius};--font-display:${display};--font-body:${body};--display-weight:${k.displayWeight};--display-tracking:${k.tracking};--display-case:${k.case};--display-lh:${k.lh};--h1:min(${k.h1}, 10.5svh);--h1-big:min(${k.h1Big}, 12.5svh);--h1-page:clamp(2.3rem,4.8vw,4.2rem);--h2:clamp(1.85rem,3.4vw,3rem);--body-size:${k.bodySize};--section-pad:${k.sectionPad};--max:1200px;color-scheme:${t.dark ? 'dark' : 'light'}}`;
 }
 
 // ---------- Pages ----------
@@ -503,7 +515,7 @@ function highlights(ctx, alt, v) {
   if (!items.length) return '';
   v = v || m.variants.features;
   const card = (it, extra = '') => `<article class="feature${extra}"><div class="f-icon">${icon(it.icon, { size: v === 'lined' ? 30 : 24 })}</div><h3>${esc(it.title)}</h3><p>${esc(it.text)}</p></article>`;
-  const head = sectionHead(c.highlightsTitle || 'Ce qui fait la différence', c.highlightsIntro, v === 'icons');
+  const head = sectionHead(c.highlightsTitle || 'Nos points forts', c.highlightsIntro, v === 'icons');
   if (v === 'bento') {
     const cells = items.map((it) => card(it, ' bento-card'));
     while (cells.length < 4) cells.push(`<div class="bento-card bento-accent"><p>${esc(c.brand?.tagline || ctx.name)}</p></div>`);
@@ -820,11 +832,11 @@ function portes(ctx, alt) {
   const sv = (c.services || []).filter((x) => x?.name);
   const offre = {
     titre: c.servicesTitle || servicesLabel(brief),
-    texte: sv.length ? sv.slice(0, 3).map((x) => x.name).join(' · ') : c.servicesIntro || '',
+    texte: sv.length ? listeEnPhrase(sv.slice(0, 3).map((x) => x.name)) : c.servicesIntro || '',
     href: has('services') ? link('services') : link('contact'),
   };
   const histoire = c.about?.intro && has('a-propos') ? { titre: c.about?.title || 'Notre histoire', texte: c.about.intro, href: link('a-propos') } : null;
-  const visite = { titre: 'Nous rendre visite', texte: [brief.address, brief.hours].filter(Boolean).join(' · '), href: link('contact') };
+  const visite = { titre: 'Nous rendre visite', texte: [brief.address, String(brief.hours || '').replace(/\s*\n\s*/g, ', ')].filter(Boolean).join('. '), href: link('contact') };
   const items = [offre, histoire || visite];
   if (ctx.imgs.length < 2) return '';
   const s = ctx.take(2, 'portes');
@@ -863,7 +875,7 @@ function demiBloc(ctx, kind) {
     case 'highlights': {
       const items = (c.highlights || []).slice(0, 4);
       if (!items.length) return '';
-      return `<h2>${esc(c.highlightsTitle || 'Ce qui fait la différence')}</h2><ul class="duo-list">${items
+      return `<h2>${esc(c.highlightsTitle || 'Nos points forts')}</h2><ul class="duo-list">${items
         .map((it) => `<li><span class="f-icon">${icon(it.icon, { size: 22 })}</span><div><h3>${esc(it.title)}</h3><p>${esc(it.text)}</p></div></li>`)
         .join('')}</ul>`;
     }
@@ -944,11 +956,11 @@ function cellsDuo(ha, a, hb, b, alt) {
 function sommaire(ctx, alt) {
   const { content: c, pages, link, brief } = ctx;
   const texte = {
-    services: c.servicesIntro || (c.services || []).slice(0, 3).map((s) => s.name).join(' · '),
-    boutique: c.productsIntro || (c.products || []).slice(0, 3).map((x) => x.name).join(' · '),
+    services: c.servicesIntro || listeEnPhrase((c.services || []).slice(0, 3).map((s) => s.name)),
+    boutique: c.productsIntro || listeEnPhrase((c.products || []).slice(0, 3).map((x) => x.name)),
     'a-propos': c.about?.intro || c.about?.title || '',
     faq: (c.faq || [])[0]?.q || (c.faq || [])[0]?.question || 'Les réponses à vos questions',
-    contact: [brief.address, brief.phone].filter(Boolean).join(' · ') || 'Nous écrire',
+    contact: [brief.address, brief.phone].filter(Boolean).join(', ') || 'Nous écrire',
   };
   const tuiles = pages.filter((p) => p.slug !== 'index');
   if (tuiles.length < 3) return '';
@@ -1161,7 +1173,7 @@ function contactBody(ctx) {
   // sauf si l'objectif principal du site est de recevoir des réservations
   const mode = quote && brief.goal !== 'reservation' ? 'devis' : booking ? 'reservation' : quote ? 'devis' : 'message';
   const subject = { devis: 'Demande de devis', reservation: 'Demande de réservation', message: 'Message depuis le site' }[mode];
-  const submit = { devis: 'Envoyer ma demande de devis', reservation: 'Envoyer ma demande de réservation', message: 'Envoyer le message' }[mode];
+  const submit = { devis: 'Demander le devis', reservation: 'Envoyer la demande', message: 'Envoyer le message' }[mode];
   const formTitle = { devis: 'Votre demande de devis', reservation: 'Réserver', message: 'Écrivez-nous' }[mode];
   const form = `<form class="form" data-mailto="${esc(brief.email || '')}" data-subject="${subject}"><h2 style="font-size:1.6rem;margin:0">${esc(c.contact?.formTitle || formTitle)}</h2><div class="row"><div class="field"><label for="f-name">Nom</label><input id="f-name" name="Nom" required autocomplete="name"></div><div class="field"><label for="f-phone">Téléphone</label><input id="f-phone" name="Téléphone" type="tel" autocomplete="tel"></div></div><div class="field"><label for="f-email">E-mail</label><input id="f-email" name="E-mail" type="email" required autocomplete="email"></div>${booking ? `<div class="row"><div class="field"><label for="f-date">Date souhaitée</label><input id="f-date" name="Date souhaitée" type="date"></div><div class="field"><label for="f-time">Heure</label><input id="f-time" name="Heure" type="time"></div></div>` : ''}${quote && svcOptions ? `<div class="field"><label for="f-svc">Prestation concernée</label><select id="f-svc" name="Prestation">${svcOptions}<option>Autre</option></select></div>` : ''}<div class="field"><label for="f-msg">Message</label><textarea id="f-msg" name="Message" rows="5" required></textarea></div><button class="btn" type="submit">${submit}</button><p class="form-ok" role="status">Merci ! Votre messagerie va s’ouvrir avec votre message prêt à envoyer.</p></form>`;
   const b = blocsEditeur(ctx);
