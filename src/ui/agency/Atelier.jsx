@@ -38,7 +38,7 @@ export default function Atelier({ studioName }) {
   const essais = (data?.clients || []).filter((c) => c.essai && !c.demo);
 
   return (
-    <div className="ss">
+    <div className="ss ag">
       <AgencyBar studioName={studioName} current="atelier" />
       <main className="page">
         <div className="page-head">

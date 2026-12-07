@@ -176,7 +176,7 @@ export default function Dashboard({ studioName, open }) {
   const todo = counts.agence || 0;
 
   return (
-    <div className="ss">
+    <div className="ss ag">
       <AgencyBar studioName={studioName} current="clients" />
       <main className="page">
         <div className="page-head">

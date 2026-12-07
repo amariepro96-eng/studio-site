@@ -205,7 +205,7 @@ export default function Finances({ studioName, clientInitial = '' }) {
   }
 
   return (
-    <div className="ss pilot-app">
+    <div className="ss ag pilot-app">
       <AgencyBar studioName={studioName} current="controle" />
       <main className="page fin">
         <a className="back" href="/controle">

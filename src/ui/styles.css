@@ -8096,3 +8096,175 @@ fieldset.dv-bloc legend + * {
     display: block;
   }
 }
+
+/* ==========================================================================
+   Mode agence « Blanc net » (.ss.ag)
+   Fond blanc, une seule écriture, boutons noirs, moins de cadres.
+   La seule couleur qui reste (safran) montre ce que l'agence doit faire.
+   Les pages ouvertes par les clients (.ss-public, .esp, .dv) ne sont pas touchées.
+   ========================================================================== */
+body:has(.ss.ag) {
+  background: #fff;
+}
+.ss.ag {
+  --paper: #fff;
+  --sheet: #fff;
+  --sunken: #f5f5f4;
+  --ink: #111312;
+  --muted: #6c706d;
+  --line: #ebebe8;
+  --line-strong: #d6d6d2;
+  --accent: #111312;
+  --accent-hover: #000;
+  --accent-soft: #f1f1ee;
+  --saffron-soft: #fbf6ea;
+  --radius: 10px;
+  --radius-sm: 8px;
+  --serif: var(--sans);
+  --lift: 0 12px 32px -18px rgba(17, 19, 18, 0.28);
+}
+.ss.ag h1 {
+  font-weight: 650;
+  font-size: 1.65rem;
+  letter-spacing: -0.02em;
+}
+/* Les titres qui étaient en écriture « livre » passent dans l'écriture courante */
+.ss.ag .empty-state h2,
+.ss.ag .step-card h2,
+.ss.ag .choice-card h2,
+.ss.ag .proposal-info h2,
+.ag .panel-head h2,
+.ag .sheet h2,
+.ag .feuille-tete h2,
+.ss.ag .insp-fiche-tete h2,
+.ss.ag .collecte h2,
+.ss.ag .insp-catalogue h2,
+.ag .dv-calc-resultat h3 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.ss.ag .empty-state h2 {
+  font-size: 1.25rem;
+}
+.ss.ag blockquote {
+  font-style: normal;
+}
+
+/* Barre du haut : onglets en pastilles discrètes */
+.ag .app-header {
+  height: 56px;
+}
+.ss.ag .app-nav {
+  align-items: center;
+  gap: 2px;
+}
+.ss.ag .app-nav a {
+  height: 34px;
+  border-radius: 8px;
+  border-bottom: 0;
+  margin: 0;
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+.ss.ag .app-nav a:hover {
+  background: var(--sunken);
+}
+.ss.ag .app-nav a[aria-current='page'] {
+  background: var(--sunken);
+  color: var(--ink);
+  font-weight: 600;
+}
+.ag .brand-mark span:nth-child(2) {
+  background: var(--ink);
+}
+
+/* Pages et boutons */
+.ag .page {
+  padding-top: 40px;
+}
+.ag .page-head {
+  align-items: center;
+  margin-bottom: 22px;
+}
+.ag .btn {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 0.92rem;
+  border-width: 1px;
+}
+
+/* Messages d'information : une ligne fine au lieu d'un bandeau coloré */
+.ag .alert.soft,
+.ag .banner {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--saffron);
+  color: var(--muted);
+  font-size: 0.88rem;
+  padding: 10px 14px;
+}
+.ag .alert.soft strong,
+.ag .banner strong {
+  color: var(--ink);
+}
+
+/* Filtres et onglets : pastilles */
+.ag .tabs,
+.ag .seg,
+.ag .vtabs,
+.ag .mode-switch {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 4px;
+}
+.ag .tabs button,
+.ag .seg button,
+.ag .vtabs button,
+.ag .mode-switch button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 500;
+}
+.ag .tabs button:hover,
+.ag .seg button:hover,
+.ag .vtabs button:hover,
+.ag .mode-switch button:hover {
+  background: var(--sunken);
+}
+.ag .tabs button[aria-selected='true'],
+.ag .seg button[aria-pressed='true'],
+.ag .vtabs button[aria-pressed='true'],
+.ag .mode-switch button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+}
+
+/* Liste des clients : des lignes, plus de boîte */
+.ag .client-list {
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin-top: 10px;
+}
+.ss.ag a.client-row {
+  padding: 14px 4px;
+}
+.ss.ag a.client-row:hover {
+  background: #fafaf9;
+}
+.ag .client-name strong {
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+.ag .mini-stages i {
+  height: 4px;
+}
+.ag .mini-stages i.done {
+  background: #9aa09c;
+}
+.ag .client-next.turn-agence {
+  font-weight: 600;
+}

@@ -804,7 +804,7 @@ export default function ClientFile({ id, studioName }) {
 
   if (error && !rec) {
     return (
-      <div className="ss">
+      <div className="ss ag">
         <AgencyBar studioName={studioName} />
         <main className="page">
           <a className="back" href="/agence">
@@ -819,7 +819,7 @@ export default function ClientFile({ id, studioName }) {
   }
   if (!rec || !svc) {
     return (
-      <div className="ss">
+      <div className="ss ag">
         <AgencyBar studioName={studioName} />
         <main className="page">
           <Spinner label="Ouverture du dossier…" />
@@ -991,7 +991,7 @@ export default function ClientFile({ id, studioName }) {
   }
 
   return (
-    <div className={`ss file-${rec.status}${essai ? ' file-essai' : ''}`}>
+    <div className={`ss ag file-${rec.status}${essai ? ' file-essai' : ''}`}>
       <AgencyBar studioName={studioName} current={essai ? 'atelier' : 'clients'} />
       <main className="page page-wide">
         <a className="back" href={essai ? '/agence/atelier' : '/agence'}>

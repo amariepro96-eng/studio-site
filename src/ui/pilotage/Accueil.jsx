@@ -311,7 +311,7 @@ export default function Accueil({ studioName, ownerName }) {
   const sansStockage = statuts.data?.storage === 'none' || finances.fin?.storage === 'none';
 
   return (
-    <div className="ss pilot-app">
+    <div className="ss ag pilot-app">
       <AgencyBar studioName={studioName} current="accueil" />
       <main className="page accueil">
         <div className="pilot-head">
