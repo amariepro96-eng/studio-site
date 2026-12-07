@@ -6,6 +6,8 @@
 //   node scripts/audit-look-ia.mjs                 rapport texte
 //   node scripts/audit-look-ia.mjs --json r.json   rapport détaillé en JSON
 //   node scripts/audit-look-ia.mjs --style tech    un seul style
+//   node scripts/audit-look-ia.mjs --reglages '{"titre":1.15,"texte":19,"espace":0.8}'
+//                                                  mêmes réglages (reglages.js) imposés à tous les modèles
 //   CHROMIUM_PATH=/chemin/vers/chrome              navigateur à utiliser (sinon celui de Playwright)
 //
 // Sortie non nulle s'il reste un défaut « bloquant ».
@@ -28,6 +30,7 @@ const opt = (k) => {
 };
 const seulStyle = opt('--style');
 const sortieJson = opt('--json');
+const reglagesImposes = opt('--reglages') ? JSON.parse(opt('--reglages')) : null;
 
 const exemples = EXAMPLES.map((ex) => ({ ...emptyBrief(), ...(ex.brief || ex) }));
 
@@ -40,7 +43,7 @@ function modeles(brief) {
     if (seulStyle && a.id !== seulStyle) continue;
     // Les 2 styles que la démo n'a pas retenus pour ce client sont fabriqués à partir du premier
     const base = parStyle.get(a.id) || { ...conceptsToModels(concepts.slice(0, 1), brief)[0], archetype: a.id };
-    out.push(...versionsOf(base));
+    out.push(...versionsOf(reglagesImposes ? { ...base, reglages: reglagesImposes } : base));
   }
   return out;
 }

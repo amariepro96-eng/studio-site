@@ -7,6 +7,7 @@ import { parseJsonLoose } from '../../../src/engine/util.js';
 import { config, rateLimited, clientIp, cleanBrief } from '../../../src/server/config.js';
 import { getClient, validId } from '../../../src/server/store.js';
 import { pistesTexte, tramesDesPistes } from '../../../src/engine/inspiration.js';
+import { reperesTexte } from '../../../src/engine/reglages.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -80,13 +81,16 @@ export async function POST(req) {
 
   // Dossier client : les pistes de l'agent d'inspiration (si elles sont prêtes) enrichissent les consignes
   let inspiration = '';
+  let reperes = '';
   let tramesConseillees = [];
   if (validId(body?.dossier)) {
     const rec = await getClient(body.dossier).catch(() => null);
     inspiration = pistesTexte(rec?.inspiration?.pistes);
     tramesConseillees = tramesDesPistes(rec?.inspiration?.pistes);
+    // Mesures de mise en forme des sites du métier (les plus visités comptent davantage)
+    reperes = reperesTexte(rec?.inspiration?.pistes);
   }
-  const prompt = buildPrompt(part, brief, { inspiration });
+  const prompt = buildPrompt(part, brief, { inspiration, reperes });
   const schema = schemaFor(part, brief);
   const client = new Anthropic({
     apiKey: cfg.apiKey,

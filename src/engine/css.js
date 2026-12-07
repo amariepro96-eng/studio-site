@@ -5,7 +5,7 @@ export const BASE_CSS = `
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:var(--body-size);line-height:1.62;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:var(--body-size);line-height:var(--body-lh,1.62);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 img{max-width:100%;display:block}
 a{color:inherit;text-underline-offset:3px}
 h1,h2,h3,h4{font-family:var(--font-display);font-weight:var(--display-weight);letter-spacing:var(--display-tracking);text-transform:var(--display-case);line-height:var(--display-lh);margin:0 0 .45em;text-wrap:balance}
@@ -26,6 +26,8 @@ ul{padding-left:1.1em}
 .section-head h2{font-size:var(--h2);margin-bottom:.3em}
 .section-head p{color:var(--muted);font-size:1.08em;margin:0}
 .lead{font-size:clamp(1.05rem,1.4vw,1.25rem);color:var(--muted);max-width:56ch}
+/* En haut de page, un interligne élargi par les réglages ne pousse pas le bouton sous la ligne de flottaison */
+.hero .lead{line-height:min(var(--body-lh, 1.62), 1.62)}
 .muted{color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;padding:.95em 1.6em;border-radius:var(--btn-radius);background:var(--primary);color:var(--on-primary);text-decoration:none;font-weight:600;font-size:.98rem;line-height:1.1;border:1.5px solid var(--primary);cursor:pointer;font-family:var(--font-body);transition:transform .15s ease,background .15s ease,box-shadow .15s ease}
 @media (min-width:421px){.btn,.nav-links a{white-space:nowrap}}
@@ -497,6 +499,8 @@ export const ESPACE_CSS = `
 // Mise en page propre à chaque modèle d'une génération (trames.js) : place des titres, rythme
 // des sections, modules côte à côte, sommaire. Placé après le CSS du style.
 export const MISE_CSS = `
+/* Bouton de la lettre d'information : toujours lisible sur le pied de page, quelle que soit la palette */
+.site-footer .newsletter .btn,.site-footer .newsletter button.btn{background:var(--footer-text);color:var(--footer-bg);border-color:var(--footer-text);box-shadow:none}
 .tt-centre .section>.wrap>.section-head{margin-left:auto;margin-right:auto;text-align:center}
 .tt-ligne .section>.wrap>.section-head{max-width:none;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px clamp(24px,5vw,72px);align-items:end;text-align:left;margin-left:0;margin-right:0;padding-bottom:clamp(16px,2vw,26px);border-bottom:1px solid var(--line-soft)}
 .tt-ligne .section>.wrap>.section-head h2{margin:0}

@@ -5,6 +5,7 @@ import { ICON_NAMES, hasIcon } from './icons.js';
 import { lines, rng, clampText, priceNumber, uid, hashString } from './util.js';
 import { COMPOSITIONS } from './compositions.js';
 import { repartirMises, herosDuStyle } from './trames.js';
+import { nettoyerReglages } from './reglages.js';
 
 const SECTOR_KIT = {
   restaurant: {
@@ -413,6 +414,9 @@ export function normalizeConcepts(raw, brief) {
   for (const item of list) {
     const id = String(item?.archetype || '').trim().toLowerCase();
     const concept = { archetype: id, headline: str(item.headline, 90), subheadline: str(item.subheadline, 200), cta: str(item.cta, 28), why: str(item.why, 180) };
+    // Réglages de mise en forme choisis par l'IA (bornés ; absents = ceux de la direction)
+    const reglages = nettoyerReglages(item.reglages);
+    if (reglages) concept.reglages = reglages;
     if (!ARCHETYPE_MAP[id] || seen.has(id) || !concept.headline || !concept.subheadline) continue;
     seen.add(id);
     out.push(concept);

@@ -34,7 +34,8 @@ export function versionsOf(base) {
     variantOf: base.id,
     flavor: f.id,
     seed: 0,
-    paletteIndex: 0,
+    // Fond clair ou sombre choisi par l'IA : la palette de la version qui correspond (reglages.js)
+    paletteIndex: base.reglages?.fond ? undefined : 0,
     variants: undefined,
     // Chaque version a aussi sa propre mise en page (modèles générés depuis la mise à jour « trames »)
     mise: miseDeVersion(base.mise, k + 1),

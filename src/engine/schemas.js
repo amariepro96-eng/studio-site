@@ -2,8 +2,10 @@
 // Tous les champs sont obligatoires : l'IA ne peut pas en oublier.
 import { ARCHETYPES } from './archetypes.js';
 import { ICON_NAMES } from './icons.js';
+import { FORMES_BOUTONS, FONDS } from './reglages.js';
 
 const str = { type: 'string' };
+const num = { type: 'number' };
 const obj = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const list = (items) => ({ type: 'array', items });
 const iconEnum = { type: 'string', enum: ICON_NAMES };
@@ -18,6 +20,7 @@ export function schemaFor(part, brief) {
           subheadline: str,
           cta: str,
           why: str,
+          reglages: obj({ titre: num, texte: num, interligne: num, espace: num, boutons: { type: 'string', enum: FORMES_BOUTONS }, fond: { type: 'string', enum: FONDS } }),
         })
       ),
     });
