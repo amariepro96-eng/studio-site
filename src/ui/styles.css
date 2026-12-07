@@ -7270,6 +7270,13 @@ fieldset.dv-bloc legend + * {
 .insp-card .btn-text {
   margin-top: 6px;
 }
+.insp-mesures {
+  margin: 10px 0 4px;
+}
+.insp-mesures summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
 .insp-pistes > p.small {
   margin: 14px 0 0;
 }

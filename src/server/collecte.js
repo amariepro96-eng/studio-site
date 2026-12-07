@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import { getCollecte, updateCollecte, getInspirationIndex, getFicheSite } from './store.js';
 import { signer } from './securite.js';
 import { VisiteError } from './navigateur.js';
-import { InspirationError, inspirationDisponible, rechercherPourCollecte, traiterSite, siteIdDe, ajouterMetier } from './inspiration.js';
+import { InspirationError, inspirationDisponible, rechercherPourCollecte, traiterSite, siteIdDe, ajouterMetier, completerMesures } from './inspiration.js';
 import { METIERS_COLLECTE, PAR_METIER_CHOIX, ANGLES_COLLECTE, planCollecte, angleCollecte, domaineDe } from '../engine/inspiration.js';
 
 export const OUVRIERS = 3;
@@ -269,6 +269,7 @@ async function faireSite(run, c) {
   // Déjà visité récemment (par un dossier client ou une autre collecte) : on note juste le métier
   const fiche = await getFicheSite(c.siteId);
   if (fiche?.analyse && frais(fiche.visiteLe)) {
+    await completerMesures(fiche).catch(() => {});
     await ajouterMetier(c.siteId, c.metier);
     return 'deja';
   }

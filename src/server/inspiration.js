@@ -24,10 +24,13 @@ import { SECTORS, sectorLabel } from '../engine/questions.js';
 import { ARCHETYPES, MOODS } from '../engine/archetypes.js';
 import { TRAMES_INSPIRATION, DESCRIPTIONS_TRAMES } from '../engine/trames.js';
 import { parseJsonLoose } from '../engine/util.js';
+import { resumeDesign, reperesDe, lignesReperes, niveauFrequentation } from '../engine/mesures.js';
+import { rangTranco } from './frequentation.js';
 
 export const MAX_SITES_CLIENT = 4; // sites cités par le client
 export const MAX_SITES_RECHERCHE = 5; // nouveaux sites du métier trouvés à chaque dossier
 export const MAX_SITES_REUTILISES = 4; // fiches déjà dans la bibliothèque, pour le même métier
+export const MAX_SITES_LEADERS = 2; // sites parmi les plus visités du métier (mesures de mise en forme)
 // Bibliothèque bien fournie pour le métier (collecte en amont) : on y pioche davantage, on cherche moins
 export const SEUIL_BIBLIOTHEQUE_RICHE = 10;
 export const MAX_SITES_BIBLIOTHEQUE = 6;
@@ -140,7 +143,7 @@ function resumeBrief(b) {
 }
 
 // ---------- 1. Trouver les sites ----------
-function consigneRecherche(b, { combien, connus, webOk }) {
+function consigneRecherche(b, { combien, leaders = 0, connus, webOk }) {
   const cites = S(b.inspirations, 600);
   return `Tu aides une agence web française à trouver de l'inspiration avant de créer le site d'un client.
 
@@ -150,13 +153,17 @@ ${resumeBrief(b)}
 ${cites ? `\nSites ou marques que le client aime : « ${cites} »\n` : ''}
 Tâches :
 ${cites ? `1. Pour chaque site ou marque cité par le client, donne l'adresse de son site officiel (source "client"). Jamais une page Facebook, Instagram ou d'annuaire : si la marque n'a pas de site à elle, laisse-la de côté.\n2.` : '1.'} Trouve ${combien} sites internet remarquables d'entreprises indépendantes du même métier (source "metier") : beaux, actuels, faciles à utiliser sur téléphone, avec de bonnes idées (présentation des produits ou des prestations, réservation, mise en valeur du savoir-faire, de l'équipe, du lieu…). Varie les styles. Au moins 3 en France, 1 ou 2 à l'étranger.
-- Évite les concurrents directs ${b.city ? `de ${S(b.city, 60)} et de ses environs` : 'de la même ville'}, les chaînes et franchises, les annuaires, places de marché, réseaux sociaux et pages de plateformes (Planity, TheFork, Doctolib, Uber Eats…).
+- Évite les concurrents directs ${b.city ? `de ${S(b.city, 60)} et de ses environs` : 'de la même ville'}, les chaînes et franchises, les annuaires, places de marché, réseaux sociaux et pages de plateformes (Planity, TheFork, Doctolib, Uber Eats…).${
+    leaders
+      ? `\n${cites ? '3.' : '2.'} Trouve aussi ${leaders} site${leaders > 1 ? 's' : ''} parmi les plus visités de ce métier en France (source "leader") : enseignes nationales, réseaux ou grosses entreprises du secteur, dont le site attire beaucoup de visiteurs chaque mois. Ici les chaînes et franchises sont acceptées : ces sites servent à mesurer la mise en forme qui marche auprès du grand public (tailles de texte, espacements, couleurs, boutons). Toujours pas d'annuaire, de place de marché ni de plateforme.`
+      : ''
+  }
 - Donne l'adresse de la page d'accueil du site, telle qu'elle existe aujourd'hui.${connus.length ? `\n- Ces sites sont déjà connus, ne les redonne pas : ${connus.slice(0, 40).join(', ')}.` : ''}${
     webOk ? '\n- Vérifie avec la recherche web que chaque site existe et est en ligne.' : '\n- Tu n’as pas accès à internet : ne propose que des sites dont tu es sûr de l’adresse.'
   }
 
 Réponds uniquement avec ce JSON :
-{"sites":[{"url":"https://…","nom":"…","source":"${cites ? 'client|metier' : 'metier'}","pourquoi":"une phrase : ce qu'il a d'inspirant"}]}`;
+{"sites":[{"url":"https://…","nom":"…","source":"${[cites ? 'client' : '', 'metier', leaders ? 'leader' : ''].filter(Boolean).join('|')}","pourquoi":"une phrase : ce qu'il a d'inspirant"}]}`;
 }
 
 async function appelRecherche(client, b, opts) {
@@ -177,13 +184,13 @@ async function appelRecherche(client, b, opts) {
 // Erreur de lecture du JSON (pas d'erreur de l'API) : message clair
 const illisible = (e) => !e?.status && /JSON|illisible/i.test(String(e?.message || ''));
 
-export async function rechercherSites(b, { combien = MAX_SITES_RECHERCHE, connus = [] } = {}) {
+export async function rechercherSites(b, { combien = MAX_SITES_RECHERCHE, leaders = 0, connus = [] } = {}) {
   const client = claude();
   let data;
   let recherche = 'web';
   let note = '';
   try {
-    data = await appelRecherche(client, b, { combien, connus, webOk: true });
+    data = await appelRecherche(client, b, { combien, leaders, connus, webOk: true });
   } catch (e) {
     if (illisible(e)) throw new InspirationError('La réponse de l’IA était illisible (recherche).', 'invalid_json');
     if (!(e?.status === 400 && /web.?search/i.test(String(e?.message || '')))) throw erreurClaude(e, 'chercher les sites');
@@ -191,7 +198,7 @@ export async function rechercherSites(b, { combien = MAX_SITES_RECHERCHE, connus
     recherche = 'memoire';
     note = 'Recherche web désactivée dans la console Claude (platform.claude.com › Settings › Capabilities) : sites proposés de mémoire par l’IA, sans vérification.';
     try {
-      data = await appelRecherche(client, b, { combien, connus, webOk: false });
+      data = await appelRecherche(client, b, { combien, leaders, connus, webOk: false });
     } catch (e2) {
       if (illisible(e2)) throw new InspirationError('La réponse de l’IA était illisible (recherche).', 'invalid_json');
       throw erreurClaude(e2, 'chercher les sites');
@@ -205,7 +212,8 @@ export async function rechercherSites(b, { combien = MAX_SITES_RECHERCHE, connus
     const d = domaineDe(url);
     if (vus.has(d)) continue;
     vus.add(d);
-    sites.push({ url, nom: S(x.nom, 80) || d, source: x.source === 'client' ? 'client' : 'metier', pourquoi: S(x.pourquoi, 200) });
+    const source = x.source === 'client' ? 'client' : x.source === 'leader' && leaders ? 'leader' : 'metier';
+    sites.push({ url, nom: S(x.nom, 80) || d, source, pourquoi: S(x.pourquoi, 200) });
   }
   return { sites, recherche, note };
 }
@@ -214,6 +222,7 @@ export async function rechercherSites(b, { combien = MAX_SITES_RECHERCHE, connus
 function consigneCollecte({ metier, specialite, angle, combien, connus, webOk }) {
   const a = angleCollecte(angle) || ANGLES_COLLECTE[0];
   const label = SECTORS.find((s) => s.id === metier)?.label || metier;
+  if (a.leaders) return consigneLeaders({ label, specialite, a, combien, connus, webOk });
   return `Tu aides une agence web française à constituer une bibliothèque d'inspiration : des sites internet remarquables, authentiques et uniques, classés par métier. Elle s'en sert pour créer des sites originaux à ses clients (jamais pour copier).
 
 Métier : ${label}${specialite ? `\nSpécialité visée cette fois : ${specialite}` : ''}
@@ -231,6 +240,26 @@ Trouve ${combien} sites internet d'entreprises indépendantes de ce métier${spe
 
 Réponds uniquement avec ce JSON :
 {"sites":[{"url":"https://…","nom":"…","pays":"…","pourquoi":"une phrase : ce qu'il a d'inspirant"}]}`;
+}
+
+// Les sites les plus visités d'un métier : ils servent surtout à mesurer la mise en forme qui marche
+function consigneLeaders({ label, specialite, a, combien, connus, webOk }) {
+  return `Tu aides une agence web française à mesurer ce qui marche dans un métier : tailles de texte, espacements, couleurs, boutons. Pour cela, elle étudie les sites qui attirent le plus de visiteurs.
+
+Métier : ${label}${specialite ? `\nSpécialité visée cette fois : ${specialite}` : ''}
+Où chercher cette fois : ${a.consigne}
+
+Trouve ${combien} sites internet d'entreprises de ce métier parmi les plus visités en France${specialite ? ' (de préférence de cette spécialité)' : ''} :
+- des enseignes nationales, des réseaux, des franchises ou de grosses entreprises du secteur : ici c'est accepté, c'est même le but ;
+- leur propre site (pas une page sur une plateforme) ;
+- variés entre eux si possible : styles et tailles d'entreprise.
+- Évite les annuaires, comparateurs, places de marché, réseaux sociaux et pages de plateformes (Planity, TheFork, Doctolib…).
+- Donne l'adresse de la page d'accueil du site de l'entreprise elle-même, telle qu'elle existe aujourd'hui.${connus.length ? `\n- Ces sites sont déjà dans la bibliothèque, ne les redonne pas : ${connus.slice(0, 120).join(', ')}.` : ''}${
+    webOk ? '\n- Vérifie avec la recherche web que chaque site existe et est en ligne.' : '\n- Tu n’as pas accès à internet : ne propose que des sites dont tu es sûr de l’adresse.'
+  }
+
+Réponds uniquement avec ce JSON :
+{"sites":[{"url":"https://…","nom":"…","pays":"…","pourquoi":"une phrase : pourquoi il est très visité"}]}`;
 }
 
 export async function rechercherPourCollecte({ metier, specialite = '', angle = 'france', combien = 5, connus = [] }) {
@@ -332,6 +361,8 @@ export async function analyserVisite(visite, { brief, source }) {
     r.polices?.titres ? `Polices déclarées : titres ${S(r.polices.titres, 80)} ; texte ${S(r.polices.texte, 80)}` : '',
     r.couleurs?.length ? `Couleurs relevées : ${r.couleurs.slice(0, 8).join(', ')}` : '',
     r.outil ? `Outil de création : ${S(r.outil, 40)}` : '',
+    r.design ? `Mesures relevées dans la page (exactes) :\n${lignesReperes(reperesDe([{ design: resumeDesign(r.design) }], { min: 1 }), { seul: true }).map((l) => `- ${l}`).join('\n')}` : '',
+    visite.frequentation ? `Fréquentation : ${niveauFrequentation(visite.frequentation.rang).label.toLowerCase()}${visite.frequentation.rang ? ` (rang ${visite.frequentation.rang} du classement mondial Tranco)` : ''}` : '',
     visite.pages?.length > 1 ? `Pages intérieures vues : ${visite.pages.slice(1).map((p) => S(p.titre, 60) || p.url).join(' · ')}` : '',
   ]
     .filter(Boolean)
@@ -382,10 +413,29 @@ const SCHEMA_PISTES = {
     atouts: { type: 'array', items: { type: 'string' } },
     trames: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['trame', 'pourquoi'], properties: { trame: { type: 'string', enum: TRAMES_INSPIRATION }, pourquoi: { type: 'string' } } } },
     siteActuel: { type: 'string' },
+    miseEnForme: { type: 'array', items: { type: 'string' } },
   },
 };
 
-export async function synthetiser(brief, fiches) {
+// Repères de mise en forme pour un client : les sites de son dossier, complétés par ceux du même
+// métier dans la bibliothèque (son site actuel n'en fait pas partie : on le refait)
+export function reperesPourClient(fiches, entreesMetier = []) {
+  const vus = new Set();
+  const entrees = [];
+  for (const f of fiches || []) {
+    if (f.source === 'actuel' || !f.releve?.design || vus.has(f.id)) continue;
+    vus.add(f.id);
+    entrees.push({ design: resumeDesign(f.releve.design), rang: f.frequentation?.rang || 0, note: f.analyse?.note || 0 });
+  }
+  for (const e of entreesMetier || []) {
+    if (e.source === 'actuel' || !e.design || vus.has(e.id)) continue;
+    vus.add(e.id);
+    entrees.push({ design: e.design, rang: e.rang || 0, note: e.note || 0 });
+  }
+  return reperesDe(entrees);
+}
+
+export async function synthetiser(brief, fiches, { reperes = null } = {}) {
   const client = claude();
   const sites = fiches
     .map((f, i) => {
@@ -394,6 +444,7 @@ export async function synthetiser(brief, fiches) {
         `Site ${i + 1} — ${a.nom || f.domaine}${a.specialite ? `, ${a.specialite}` : ''} (${f.source === 'actuel' ? 'SITE ACTUEL DU CLIENT' : f.source === 'client' ? 'cité par le client' : 'même métier'}, note ${a.note || '?'}/5${a.originalite ? `, originalité ${a.originalite}/5` : ''})`,
         a.resume ? `Résumé : ${a.resume}` : '',
         a.ambiance?.length ? `Ambiance : ${a.ambiance.join(', ')}` : '',
+        f.frequentation ? `Fréquentation : ${niveauFrequentation(f.frequentation.rang).label.toLowerCase()}` : '',
         a.styleProche ? `Style proche : ${a.styleProche}` : '',
         a.fonctionnalites?.length ? `Fonctionnalités : ${a.fonctionnalites.join(', ')}` : '',
         a.trouvailles?.length ? `Trouvailles : ${a.trouvailles.map((t) => `${t.titre} (${t.description})`).join(' ; ')}` : '',
@@ -418,7 +469,16 @@ Pages et fonctionnalités déjà demandées : ${deja}
 <sites>
 ${sites}
 </sites>
-
+${
+    reperes
+      ? `
+<mesures>
+Mesures de mise en forme relevées sur ${reperes.nb} sites de ce métier (médianes, les sites les plus visités comptent davantage) :
+${lignesReperes(reperes).map((l) => `- ${l}`).join('\n')}
+</mesures>
+`
+      : ''
+  }
 Réponds uniquement en JSON :
 - resume : 2 ou 3 phrases pour l'agence : ce qui ressort de ces sites pour ce client.
 - stylesConseilles : 3 à 5 directions artistiques de Studio Site, de la plus adaptée à la moins adaptée, chacune avec une raison courte. Directions : ${ARCHETYPES.map((a) => `${a.id} (${a.name})`).join(', ')}.
@@ -428,7 +488,8 @@ Réponds uniquement en JSON :
 - ton : le ton et le vocabulaire qui marchent dans ce métier, en une phrase.
 - atouts : 4 à 8 avantages des sites analysés, réunis et formulés pour SON site : ce que ses modèles doivent reprendre à leur façon (ex. « Des photos du vrai lieu dès le haut de page », « La carte lisible en un coup d'œil sur téléphone »). Que des points forts, compatibles avec son brief.
 - trames : 2 à 4 agencements de page d'accueil, ceux des sites les plus réussis qui conviennent le mieux à son activité, du plus adapté au moins adapté, chacun avec une raison courte. Agencements : ${TRAMES_INSPIRATION.map((t) => `${t} (${DESCRIPTIONS_TRAMES[t]})`).join(', ')}.
-- siteActuel : si un SITE ACTUEL DU CLIENT figure dans la liste, ce qu'il faut garder de son identité, en une phrase ; sinon chaîne vide.`;
+- siteActuel : si un SITE ACTUEL DU CLIENT figure dans la liste, ce qu'il faut garder de son identité, en une phrase ; sinon chaîne vide.
+- miseEnForme : ${reperes ? '3 à 6 conseils concrets de mise en forme pour SES modèles, tirés des mesures et des sites les plus réussis : taille du grand titre, taille et interligne du texte, espace entre les sections, forme des boutons, fond clair ou sombre, familles de polices (ex. « Texte courant autour de 17 px avec un interligne de 1,6 : c\'est ce que font les sites les plus visités du métier »). Des chiffres quand les mesures en donnent, jamais un site à copier.' : 'liste vide.'}`;
   const data = await demanderJson(client, { max_tokens: 3000, messages: [{ role: 'user', content: prompt }] }, SCHEMA_PISTES, 'rédiger les pistes');
   const styles = [];
   for (const x of Array.isArray(data?.stylesConseilles) ? data.stylesConseilles : []) {
@@ -452,6 +513,8 @@ Réponds uniquement en JSON :
       return out.slice(0, 4);
     })(),
     siteActuel: S(data?.siteActuel, 300),
+    miseEnForme: reperes ? liste(data?.miseEnForme, 6, 220) : [],
+    ...(reperes ? { reperes } : {}),
   };
 }
 
@@ -475,6 +538,9 @@ export function entreeIndex(fiche, metiers = [], avant = null) {
     trameProche: a.trameProche || '',
     fonctionnalites: a.fonctionnalites || [],
     trouvailles: (a.trouvailles || []).map((t) => t.titre).filter(Boolean).slice(0, 4),
+    // Mesures de mise en forme (repères par métier) et rang de fréquentation (0 = hors du million)
+    ...(fiche.releve?.design ? { design: resumeDesign(fiche.releve.design) } : {}),
+    ...(fiche.frequentation ? { rang: fiche.frequentation.rang || 0 } : {}),
     vignette: (fiche.captures || []).find((c) => c.nom === 'ecran')?.id || fiche.captures?.[0]?.id || '',
     // Dossiers clients pour lesquels ce site a servi : on évite de donner les mêmes à tout le monde
     utilisePar: (avant?.utilisePar || []).slice(-20),
@@ -672,14 +738,24 @@ async function preparerCandidats(rec) {
   } else choisis = classerBibliotheque(b, memeMetier, rec.id).slice(0, MAX_SITES_REUTILISES);
   for (const e of choisis) ajoute({ url: e.url, nom: e.nom, source: 'metier', pourquoi: e.pourquoi || 'Déjà dans la bibliothèque', reutilise: true });
 
+  // Sites les plus visités du métier (mesures de mise en forme) : ceux de la bibliothèque d'abord
+  const prisLeaders = new Set(candidats.map((c) => domaineDe(c.url)));
+  const leadersConnus = Object.values(idx.sites)
+    .filter((e) => b.sector && b.sector !== 'autre' && e.metiers?.includes(b.sector) && frais(e.visiteLe) && niveauFrequentation(e.rang).poids >= 2 && !prisLeaders.has(e.domaine))
+    .sort((x, y) => (x.rang || Infinity) - (y.rang || Infinity))
+    .slice(0, MAX_SITES_LEADERS);
+  for (const e of leadersConnus) ajoute({ url: e.url, nom: e.nom, source: 'leader', pourquoi: 'Très visité : déjà dans la bibliothèque', reutilise: true });
+  const leaders = b.sector && b.sector !== 'autre' ? Math.max(0, MAX_SITES_LEADERS - leadersConnus.length) : 0;
+
   // Recherche : marques citées sans adresse + nouveaux sites du métier
   // Sites déjà connus (ceux du même métier d'abord : la consigne n'en cite qu'une partie)
   const tous = Object.values(idx.sites);
   const connus = [...new Set([...candidats.map((c) => domaineDe(c.url)), ...tous.filter((e) => e.metiers?.includes(b.sector)).map((e) => e.domaine), ...tous.map((e) => e.domaine)])];
   const combien = riche ? MAX_SITES_RECHERCHE_RICHE : MAX_SITES_RECHERCHE;
-  const { sites, recherche, note } = await rechercherSites(b, { combien, connus });
+  const { sites, recherche, note } = await rechercherSites(b, { combien, leaders, connus });
   let nbClient = candidats.filter((c) => c.source === 'client').length;
   let nbMetier = 0;
+  let nbLeaders = 0;
   for (const s of sites) {
     if (s.source === 'client' && nbClient < MAX_SITES_CLIENT) {
       ajoute(s);
@@ -687,6 +763,9 @@ async function preparerCandidats(rec) {
     } else if (s.source === 'metier' && nbMetier < combien) {
       ajoute(s);
       nbMetier++;
+    } else if (s.source === 'leader' && nbLeaders < leaders) {
+      ajoute(s);
+      nbLeaders++;
     }
   }
   return { candidats, recherche, note, bibliotheque: riche ? 'riche' : '' };
@@ -710,11 +789,15 @@ export async function traiterSite(c, { brief = {}, metier = '', collecte = '' } 
     console.error('[inspiration] navigateur', e?.name, String(e?.message || '').slice(0, 1000));
     throw new InspirationError(`Le navigateur de l’agent n’a pas pu démarrer sur le serveur (document 22, §E). Détail : ${detail}`, 'navigateur');
   }
+  // Rang de fréquentation demandé pendant la visite (jamais bloquant)
+  const rang = rangTranco(c.url).catch(() => null);
   try {
     visite = await avecDelai(visiterSite(navigateur, c.url), SITE_MAX_MS, 'La visite du site a pris trop de temps.');
   } finally {
     await navigateur.close().catch(() => {});
   }
+  const frequentation = await Promise.race([rang, new Promise((r) => setTimeout(() => r(null), 3000))]);
+  visite.frequentation = frequentation;
   const analyse = await analyserVisite(visite, { brief, source: c.source });
   const siteId = c.siteId;
   const captures = [];
@@ -736,12 +819,42 @@ export async function traiterSite(c, { brief = {}, metier = '', collecte = '' } 
     visiteLe: maintenant(),
     pages: visite.pages,
     releve: { ...visite.releve },
+    ...(frequentation ? { frequentation } : {}),
     analyse,
     captures,
   };
   await saveFicheSite(siteId, fiche);
   await noterDansIndex(fiche, metier && metier !== 'autre' ? metier : '');
   return fiche;
+}
+
+// Fiche visitée avant les mesures de mise en forme : nouvelle visite de l'accueil seulement, sans IA
+// (quelques secondes, aucun frais). Une seule tentative par fiche ; un échec ne bloque rien.
+export async function completerMesures(fiche) {
+  if (!fiche || fiche.releve?.design || fiche.mesuresEssayees) return fiche;
+  let design = null;
+  let frequentation = fiche.frequentation || null;
+  let navigateur;
+  try {
+    const rang = frequentation ? Promise.resolve(frequentation) : rangTranco(fiche.url).catch(() => null);
+    navigateur = await ouvrirNavigateur();
+    const visite = await avecDelai(visiterSite(navigateur, fiche.urlFinale || fiche.url, { interieures: 0 }), 45_000, 'La visite du site a pris trop de temps.');
+    design = visite.releve?.design || null;
+    frequentation = await Promise.race([rang, new Promise((r) => setTimeout(() => r(null), 3000))]);
+  } catch {
+    // Site devenu injoignable : la fiche reste telle quelle
+  } finally {
+    await navigateur?.close().catch(() => {});
+  }
+  const maj = { ...fiche, releve: { ...(fiche.releve || {}), ...(design ? { design } : {}) }, ...(frequentation ? { frequentation } : {}), mesuresEssayees: maintenant() };
+  await saveFicheSite(fiche.id, maj);
+  await updateInspirationIndex((idx) => {
+    const e = idx.sites[fiche.id];
+    if (!e) return null;
+    idx.sites[fiche.id] = entreeIndex(maj, e.metiers || [], e);
+    return idx;
+  }).catch((e) => console.warn('[inspiration] mesures', e?.message));
+  return maj;
 }
 
 /**
@@ -779,6 +892,7 @@ export async function avancerInspiration(id, { budgetSiteMs = DEBUT_SITE_MAX_MS,
         // Déjà visité récemment (pour ce dossier ou un autre) : la fiche est reprise telle quelle
         const fiche = await getFicheSite(c.siteId);
         if (fiche?.analyse && frais(fiche.visiteLe) && c.source !== 'actuel') {
+          await completerMesures(fiche).catch(() => {});
           await ajouterMetier(c.siteId, rec.brief?.sector);
           ok = true;
         } else {
@@ -815,7 +929,9 @@ export async function avancerInspiration(id, { budgetSiteMs = DEBUT_SITE_MAX_MS,
       await majDossier(id, { statut: 'synthese' });
       const fiches = (await Promise.all(ids.map((s) => getFicheSite(s)))).filter(Boolean);
       const sources = Object.fromEntries((insp.candidats || []).map((c) => [c.siteId, c.source]));
-      const pistes = await synthetiser(rec.brief || {}, fiches.map((f) => ({ ...f, source: sources[f.id] || f.source })));
+      const avecSource = fiches.map((f) => ({ ...f, source: sources[f.id] || f.source }));
+      const idxMetier = rec.brief?.sector && rec.brief.sector !== 'autre' ? Object.values((await getInspirationIndex()).sites).filter((e) => e.metiers?.includes(rec.brief.sector) && frais(e.visiteLe)) : [];
+      const pistes = await synthetiser(rec.brief || {}, avecSource, { reperes: reperesPourClient(avecSource, idxMetier) });
       const nb = fiches.length;
       await updateClient(id, (r) => {
         r.inspiration = { ...(r.inspiration || {}), statut: 'pret', pistes, erreur: null, alerte: '', finLe: maintenant(), majLe: maintenant(), enCours: null };
