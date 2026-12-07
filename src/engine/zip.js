@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 import { renderPage, allPageSlugs } from './render.js';
 import { ARCHETYPE_MAP } from './archetypes.js';
 import { slugify } from './util.js';
+import { robotsTxt } from './seo.js';
 
 export function readme(brief, model) {
   const arch = ARCHETYPE_MAP[model.archetype];
@@ -38,6 +39,7 @@ export async function buildZip({ brief, content, model, images, extraFiles = [] 
     if (img?.blob && img.file) folder.file(img.file, img.blob);
   }
   for (const f of extraFiles) if (f?.blob && f.file) folder.file(f.file, f.blob);
+  folder.file('robots.txt', robotsTxt(''));
   folder.file('LISEZ-MOI.txt', readme(brief, model));
   return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
 }

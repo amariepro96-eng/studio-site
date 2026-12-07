@@ -217,7 +217,7 @@ export default function Publication({ rec, onRecord, onEditBrief }) {
             </li>
             <li className="is-ok">
               <span>
-                {verif.pages.length} pages et {verif.images} images. <code>LISEZ-MOI.txt</code> n’est pas publié.
+                {verif.pages.filter((p) => p.endsWith('.html')).length} pages et {verif.images} images. <code>LISEZ-MOI.txt</code> n’est pas publié.
               </span>
             </li>
             {autres.map((b) => (

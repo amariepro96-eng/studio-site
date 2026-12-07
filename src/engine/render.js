@@ -10,6 +10,7 @@ import { esc, rng, pick, formatPrice, priceNumber, slugify, lines, hashString } 
 import { distributeur, imageUtilisable, memeService } from './placement.js';
 import { mix, onColor, ensureContrast, isHex, luminance, alpha } from './color.js';
 import { aujourdhui, jourValide, decaler, jourTexte, fenetreAnnonce, dansFenetre, texteAnnonce, iconeDe, iconeSvg, feteParId, motifUrl } from './espace.js';
+import { balisesSeo } from './seo.js';
 import { accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsDePage } from './edition.js';
 
 const SERIF_FONTS = ['Fraunces', 'Cormorant Garamond', 'Young Serif', 'Lora', 'Alfa Slab One', 'Marcellus', 'Shippori Mincho', 'Playfair Display', 'Source Serif 4', 'Instrument Serif', 'Libre Caslon Display', 'Libre Caslon Text', 'Bodoni Moda', 'Cinzel', 'DM Serif Display', 'Alegreya', 'Zilla Slab', 'Gilda Display', 'EB Garamond', 'Libre Baskerville', 'Abril Fatface', 'Limelight', 'Prata', 'Italiana'];
@@ -1260,8 +1261,10 @@ export function renderPage(slug, { brief, content, model, images, mode = 'previe
   const badge = m.mise?.deco === 'badge' ? badgeTournant(ctx) : '';
   // Une page d'accueil réorganisée dans l'éditeur peut recevoir les modules récents : leurs styles suivent
   const avecMise = Boolean(m.mise || content.edition?.accueil);
+  // Référencement : seulement dans le site livré (zip ou mise en ligne), pas dans les aperçus
+  const seo = mode === 'export' ? balisesSeo(slug, { brief, content, name, title, description, images }) : '';
   const outils = ctx.editeur ? `<style>${EDITEUR_CSS}</style><script>${EDITEUR_SCRIPT}</script>` : '';
-  return `<!doctype html><html lang="fr" class="a-${arch.id}${m.flavor ? ' fl-' + m.flavor.id : ''} nav-${m.variants.nav}${mise}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(String(description).slice(0, 160))}"><link rel="icon" href="${favicon(name, t)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fontsHref(arch)}"><style>${cssVars(arch, t)}${BASE_CSS}${arch.css}${m.comp.css || ''}${avecMise ? MISE_CSS : ''}${ESPACE_CSS}${annoncesCss(ctx)}</style></head><body><a class="skip" href="#main">Aller au contenu</a>${annoncesBar(ctx)}${header(ctx)}<main id="main">${body}</main>${stripes}${footer(ctx)}${shop}${badge}<script>${SCRIPT(mode !== 'export', ctx.jour)}</script>${outils}</body></html>`;
+  return `<!doctype html><html lang="fr" class="a-${arch.id}${m.flavor ? ' fl-' + m.flavor.id : ''} nav-${m.variants.nav}${mise}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(String(description).slice(0, 160))}">${seo}<link rel="icon" href="${favicon(name, t)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fontsHref(arch)}"><style>${cssVars(arch, t)}${BASE_CSS}${arch.css}${m.comp.css || ''}${avecMise ? MISE_CSS : ''}${ESPACE_CSS}${annoncesCss(ctx)}</style></head><body><a class="skip" href="#main">Aller au contenu</a>${annoncesBar(ctx)}${header(ctx)}<main id="main">${body}</main>${stripes}${footer(ctx)}${shop}${badge}<script>${SCRIPT(mode !== 'export', ctx.jour)}</script>${outils}</body></html>`;
 }
 
 export function allPageSlugs(brief, content) {
