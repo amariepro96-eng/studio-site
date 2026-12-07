@@ -161,7 +161,7 @@ export default function AgencyLogin() {
   const codeOk = modeSecours ? code.replace(/[^A-Za-z0-9]/g, '').length === 10 : /^\d{6}$/.test(code);
 
   return (
-    <div className="ss">
+    <div className="ss ag">
       <main className="login">
         <span className="brand">
           <BrandMark />

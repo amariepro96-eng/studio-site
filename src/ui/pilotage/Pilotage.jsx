@@ -287,7 +287,7 @@ export default function Pilotage({ studioName, siteInitial = '' }) {
   const siteBulle = bulle && siteDe(bulle.id);
 
   return (
-    <div className="ss pilot-app">
+    <div className="ss ag pilot-app">
       <AgencyBar studioName={studioName} current="controle" />
       <main className="page pilot">
         <div className="pilot-head">

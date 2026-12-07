@@ -446,7 +446,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
   const fonctionsPresentes = useMemo(() => FONCTIONNALITES.filter((f) => duMetier.some((s) => (s.fonctionnalites || []).includes(f.id))), [duMetier]);
 
   return (
-    <div className="ss">
+    <div className="ss ag">
       <AgencyBar studioName={studioName} current="inspiration" />
       <main className="page page-wide">
         <div className="page-head">

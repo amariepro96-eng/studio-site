@@ -62,7 +62,7 @@ export default function Settings({ studioName }) {
     }
   }
   return (
-    <div className="ss">
+    <div className="ss ag">
       <AgencyBar studioName={studioName} current="reglages" />
       <main className="page page-narrow">
         <div className="page-head">
