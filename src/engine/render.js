@@ -11,6 +11,7 @@ import { distributeur, imageUtilisable, memeService } from './placement.js';
 import { mix, onColor, ensureContrast, isHex, luminance, alpha } from './color.js';
 import { aujourdhui, jourValide, decaler, jourTexte, fenetreAnnonce, dansFenetre, texteAnnonce, iconeDe, iconeSvg, feteParId, motifUrl } from './espace.js';
 import { balisesSeo } from './seo.js';
+import { appliquerReglages, paletteDuFond } from './reglages.js';
 import { accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsDePage } from './edition.js';
 
 const SERIF_FONTS = ['Fraunces', 'Cormorant Garamond', 'Young Serif', 'Lora', 'Alfa Slab One', 'Marcellus', 'Shippori Mincho', 'Playfair Display', 'Source Serif 4', 'Instrument Serif', 'Libre Caslon Display', 'Libre Caslon Text', 'Bodoni Moda', 'Cinzel', 'DM Serif Display', 'Alegreya', 'Zilla Slab', 'Gilda Display', 'EB Garamond', 'Libre Baskerville', 'Abril Fatface', 'Limelight', 'Prata', 'Italiana'];
@@ -29,7 +30,8 @@ export function resolveModel(model) {
   const baseComp = COMPOSITIONS[baseArch.id] || COMPOSITIONS.epure;
   // Déclinaison (versions 2 à 4) : polices, palettes, formes et compositions propres
   const flavor = model.flavor ? flavorOf(baseArch.id, model.flavor) : null;
-  const arch = flavor ? applyFlavor(baseArch, flavor) : baseArch;
+  // Réglages choisis par l'IA pour ce client (taille des titres et du texte, espaces, boutons), bornés
+  const arch = appliquerReglages(flavor ? applyFlavor(baseArch, flavor) : baseArch, model.reglages);
   const comp = flavor ? applyFlavorComp(baseComp, flavor) : baseComp;
   const seed = Number(model.seed) || 0;
   const rand = rng(seed * 131 + arch.id.length * 7 + 3);
@@ -56,7 +58,7 @@ export function resolveModel(model) {
   variants.sections = tokens.map((x) => x.name + (x.v ? ':' + x.v : '')).join(',');
   const offerTok = tokens.find((x) => x.name === 'offer');
   const offerVariant = offerTok?.v || variants.services;
-  const paletteIndex = Number.isInteger(model.paletteIndex) ? model.paletteIndex : seed % arch.palettes.length;
+  const paletteIndex = Number.isInteger(model.paletteIndex) ? model.paletteIndex : paletteDuFond(arch, model.reglages) ?? seed % arch.palettes.length;
   return { ...model, seed, arch, comp, flavor, variants, tokens, offerVariant, paletteIndex, mise };
 }
 
@@ -124,7 +126,7 @@ function cssVars(arch, t) {
   const display = fontStack(arch.fonts.display);
   const body = fontStack(arch.fonts.body) || display;
   const r = parseInt(k.radius, 10) || 0;
-  return `:root{--bg:${t.bg};--surface:${t.surface};--text:${t.text};--muted:${t.muted};--primary:${t.primary};--on-primary:${t.onPrimary};--primary-ink:${t.primaryInk};--primary-soft:${t.primarySoft};--primary-deep:${t.primaryDeep};--accent:${t.accent};--on-accent:${t.onAccent};--accent-soft:${t.accentSoft};--third:${t.third};--line:${t.line};--line-soft:${t.lineSoft};--footer-bg:${t.footerBg};--footer-text:${t.footerText};--footer-line:${t.footerLine};--header-bg:${t.bg};--radius:${k.radius};--radius-lg:${k.radiusLg};--radius-sm:${r > 10 ? '10px' : k.radius};--btn-radius:${k.btnRadius};--icon-radius:${k.iconRadius};--font-display:${display};--font-body:${body};--display-weight:${k.displayWeight};--display-tracking:${k.tracking};--display-case:${k.case};--display-lh:${k.lh};--h1:min(${k.h1}, 10.5svh);--h1-big:min(${k.h1Big}, 12.5svh);--h1-page:clamp(2.3rem,4.8vw,4.2rem);--h2:clamp(1.85rem,3.4vw,3rem);--body-size:${k.bodySize};--section-pad:${k.sectionPad};--max:1200px;color-scheme:${t.dark ? 'dark' : 'light'}}`;
+  return `:root{--bg:${t.bg};--surface:${t.surface};--text:${t.text};--muted:${t.muted};--primary:${t.primary};--on-primary:${t.onPrimary};--primary-ink:${t.primaryInk};--primary-soft:${t.primarySoft};--primary-deep:${t.primaryDeep};--accent:${t.accent};--on-accent:${t.onAccent};--accent-soft:${t.accentSoft};--third:${t.third};--line:${t.line};--line-soft:${t.lineSoft};--footer-bg:${t.footerBg};--footer-text:${t.footerText};--footer-line:${t.footerLine};--header-bg:${t.bg};--radius:${k.radius};--radius-lg:${k.radiusLg};--radius-sm:${r > 10 ? '10px' : k.radius};--btn-radius:${k.btnRadius};--icon-radius:${k.iconRadius};--font-display:${display};--font-body:${body};--display-weight:${k.displayWeight};--display-tracking:${k.tracking};--display-case:${k.case};--display-lh:${k.lh};--h1:min(${k.h1}, 10.5svh);--h1-big:min(${k.h1Big}, 12.5svh);--h1-page:clamp(2.3rem,4.8vw,4.2rem);--h2:clamp(1.85rem,3.4vw,3rem);--body-size:${k.bodySize};${k.bodyLh ? `--body-lh:${k.bodyLh};` : ''}--section-pad:${k.sectionPad};--max:1200px;color-scheme:${t.dark ? 'dark' : 'light'}}`;
 }
 
 // ---------- Pages ----------

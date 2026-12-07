@@ -3,6 +3,7 @@ import { ARCHETYPES, MOODS } from './archetypes.js';
 import { ICON_NAMES } from './icons.js';
 import { sectorLabel, GOALS, FEATURES, PAGES } from './questions.js';
 import { CONSIGNE_ANTI_IA } from './lookia.js';
+import { consigneReglages } from './reglages.js';
 
 export const SYSTEM = `Tu es directeur artistique et rédacteur web senior dans une agence française qui crée des sites pour des TPE et des indépendants.
 Tu écris en français, en vouvoyant le visiteur, avec des phrases courtes, concrètes et naturelles. Pas de jargon marketing creux (« leader », « excellence », « incontournable », « n°1 »), pas d'emojis.
@@ -40,7 +41,7 @@ export function briefText(brief) {
   return L.join('\n');
 }
 
-function conceptsPrompt(brief) {
+function conceptsPrompt(brief, reperes = '') {
   const catalog = ARCHETYPES.map((a) => `- ${a.id} : ${a.name} — ${a.pitch}`).join('\n');
   return `Voici le brief d'un client qui veut un site internet :
 <brief>
@@ -58,9 +59,10 @@ Contraintes :
 - subheadline : une phrase de 12 à 25 mots, concrète, qui précise l'offre.
 - cta : 1 à 4 mots, un verbe d'action cohérent avec l'objectif principal (ex. « Réserver une table », « Demander un devis », « Voir la boutique », « Nous appeler »).
 - why : une phrase de 20 mots maximum qui explique au client pourquoi cette direction lui correspond.
+${reperes ? `\n${reperes}\n` : ''}${consigneReglages(Boolean(reperes))}
 
 Réponds uniquement avec ce JSON :
-{"models":[{"archetype":"epure","headline":"…","subheadline":"…","cta":"…","why":"…"}]}`;
+{"models":[{"archetype":"epure","headline":"…","subheadline":"…","cta":"…","why":"…","reglages":{"titre":1,"texte":17,"interligne":1.62,"espace":1,"boutons":"style","fond":"style"}}]}`;
 }
 
 function corePrompt(brief) {
@@ -145,10 +147,10 @@ function avecInspiration(user, part, inspiration) {
   return user.replace('</brief>\n', `</brief>\n\n${inspiration}${consigne}\n`);
 }
 
-export function buildPrompt(part, brief, { inspiration = '' } = {}) {
+export function buildPrompt(part, brief, { inspiration = '', reperes = '' } = {}) {
   switch (part) {
     case 'concepts':
-      return { system: SYSTEM, user: avecInspiration(conceptsPrompt(brief), part, inspiration), maxTokens: 16000 };
+      return { system: SYSTEM, user: avecInspiration(conceptsPrompt(brief, reperes), part, inspiration), maxTokens: 16000 };
     case 'core':
       return { system: SYSTEM, user: avecInspiration(corePrompt(brief), part, inspiration), maxTokens: 16000 };
     case 'pages':

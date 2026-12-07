@@ -17,6 +17,7 @@ import { Generating, PreviewModal, ImageStatus, archName, varyModel, nextPalette
 import { emptyBrief, remoteSteps, missingLegal, SECTORS, GOALS, PAGES, FEATURES, LEGAL_FORMS } from '../../engine/questions.js';
 import { MOODS } from '../../engine/archetypes.js';
 import { renderPage, sitePages } from '../../engine/render.js';
+import { resumeReglages } from '../../engine/reglages.js';
 import { buildZip, zipName } from '../../engine/zip.js';
 import { generateSite, apiRunner, apiImages } from '../../ai/generate.js';
 import { apiImageGen, generateImages, TARGET_VISUALS } from '../../ai/images.js';
@@ -112,6 +113,7 @@ function SelectCard({ model, index, html, picked, onToggle, onOpen, onVary, onPa
         </div>
         {model.why && <p>{model.why}</p>}
         <MiseLabel model={model} />
+        {resumeReglages(model.reglages) && <p className="model-mise">Mise en forme réglée : {resumeReglages(model.reglages)}</p>}
         <div className="model-actions">
           <button type="button" className={`btn small ${picked ? 'primary' : 'secondary'}`} aria-pressed={picked} onClick={onToggle} disabled={!picked && full}>
             {picked ? 'Retenu' : 'Retenir'}
