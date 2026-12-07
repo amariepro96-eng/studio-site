@@ -15,6 +15,7 @@
 //   domaine / verifierDomaine  ajoute le domaine du client et vérifie les réglages DNS
 import { renderPage, allPageSlugs } from '../engine/render.js';
 import { renderImages, renderBrief } from '../engine/records.js';
+import { planDuSite, robotsTxt } from '../engine/seo.js';
 import { readImage, getSettings, saveSettings, listClients, updateClient, StoreError } from './store.js';
 import { ovhStatus, lireZone, planDns, appliquerDns } from './ovh.js';
 
@@ -166,14 +167,29 @@ function decode(s) {
   return String(s).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 }
 
-// Pages HTML (sans LISEZ-MOI.txt) et images à déposer, comme dans le .zip
+// Adresse publique du site : le domaine du client une fois réglé, sinon l'adresse Vercel du projet
+export function adresseDuSite(rec) {
+  const pub = rec?.publication || {};
+  if (pub.domain && pub.domainOk) return `https://${pub.domain}`;
+  if (/^https:\/\/[a-z0-9.-]+$/i.test(pub.url || '')) return pub.url;
+  return pub.projectName ? `https://${pub.projectName}.vercel.app` : '';
+}
+
+// Pages HTML (sans LISEZ-MOI.txt), robots.txt, sitemap.xml et images à déposer, comme dans le .zip
 export async function siteFiles(rec, settings) {
   const model = rec.result?.models?.find((m) => m.id === rec.choice?.modelId);
   if (!rec.result?.content || !model) throw new StoreError('Le modèle choisi est introuvable : enregistre d’abord le choix du client.', 'no_model', 409);
   const brief = renderBrief(rec, '', settings?.hosting || '');
+  // Référencement : adresse du site (domaine du client, sinon adresse Vercel) ; un essai n'est jamais proposé à Google
+  brief.siteUrl = adresseDuSite(rec);
+  brief.noindex = Boolean(rec.essai || rec.demo);
   const images = renderImages(rec, '');
   const content = rec.result.content;
-  const pages = allPageSlugs(brief, content).map((slug) => ({ path: `${slug}.html`, text: renderPage(slug, { brief, content, model, images, mode: 'export' }) }));
+  const slugs = allPageSlugs(brief, content);
+  const pages = slugs.map((slug) => ({ path: `${slug}.html`, text: renderPage(slug, { brief, content, model, images, mode: 'export' }) }));
+  pages.push({ path: 'robots.txt', text: robotsTxt(brief.siteUrl, { noindex: brief.noindex }) });
+  const plan = brief.noindex ? '' : planDuSite(brief.siteUrl, slugs);
+  if (plan) pages.push({ path: 'sitemap.xml', text: plan });
   const binaries = [];
   const seen = new Set();
   for (const img of images) {
