@@ -199,6 +199,13 @@ export const ANGLES_COLLECTE = [
   { id: 'local', label: 'Petites adresses soignées', france: true, consigne: 'De très petites entreprises françaises (village, quartier, une ou deux personnes) dont le site est particulièrement soigné ou original.' },
   { id: 'monde', label: 'Monde', consigne: 'Des entreprises indépendantes d’Amérique du Nord, d’Australie, du Japon ou de Corée.' },
   { id: 'primes', label: 'Sites primés', consigne: 'Des sites de ce métier récompensés ou remarqués ces deux dernières années (prix de design web, presse spécialisée, blogs de design).' },
+  {
+    id: 'leaders',
+    label: 'Les plus visités',
+    france: true,
+    leaders: true,
+    consigne: 'Les sites de ce métier qui attirent le plus de visiteurs en France : enseignes nationales, réseaux, franchises et grosses entreprises du secteur. Ils servent à mesurer la mise en forme qui marche auprès du grand public (tailles de texte, espacements, couleurs, boutons).',
+  },
 ];
 export const angleCollecte = (id) => ANGLES_COLLECTE.find((a) => a.id === id) || null;
 export const PAR_METIER_CHOIX = [3, 5, 10];
