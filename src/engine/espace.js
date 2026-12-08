@@ -14,7 +14,7 @@
 // avec les mêmes blocs que le modèle qu'il a choisi.
 import { formatPrice, priceNumber } from './util.js';
 import { nettoyerApparence, resumeApparence } from './apparence.js';
-import { TEXTES, LISTES, nettoyerEdition, signatureModele, memesSections, accueilLie, clePage, nomModule, sectionsUtiles } from './edition.js';
+import { TEXTES, LISTES, nettoyerEdition, signatureModele, memesSections, accueilLie, clePage, nomModule, sectionsUtiles, PAGES_MODULABLES, listeDePage, memePage, blocsDePage } from './edition.js';
 
 // ---------- Dates (jour seul, heure de Paris) ----------
 const pad = (n) => String(n).padStart(2, '0');
@@ -333,7 +333,7 @@ export function editable({ brief, content, aiImages, model = null, sections = nu
     ia: (aiImages || []).map((p) => ({ id: p.id, ext: p.ext, alt: S(p.alt, 160), ...(p.reel ? { reel: true } : {}) })),
     textes: Object.fromEntries(Object.entries(TEXTES).map(([k, d]) => [k, texteDuDossier(k, d, b, c, model)])),
     listes: Object.fromEntries(Object.entries(LISTES).map(([k, d]) => [k, listeDuDossier(k, d, c)])),
-    edition: { accueil, photos },
+    edition: { accueil, photos, pages: Object.fromEntries(PAGES_MODULABLES.map((slug) => [slug, ed.pages?.[slug] || listeDePage(slug)])) },
     apparence: nettoyerApparence(c.edition?.apparence) || {},
   };
 }
@@ -461,10 +461,15 @@ function appliquerEditeur(c, b, { content, model, sections }, e) {
     const parDefaut = Boolean(ed.accueil) && memesSections(ed.accueil, sectionsUtiles(sections, boutique));
     const accueil = ed.accueil && !parDefaut ? ed.accueil : null;
     const dePages = Object.keys(photos).every(clePage);
+    // Pages intérieures : seules celles qui ne sont plus comme à l'origine sont gardées
+    // (un état venu d'une ancienne version de l'espace, sans pages, garde celles du site)
+    const source = ed.pages || nettoyerEdition({ pages: content?.edition?.pages || {} }, { boutique }).pages;
+    const pages = Object.fromEntries(Object.entries(source).filter(([slug, l]) => !memePage(slug, l)));
     const out = {
       ...(accueil || !dePages ? { pour: signatureModele(model) } : {}),
       ...(accueil ? { accueil } : {}),
       ...(Object.keys(photos).length ? { photos } : {}),
+      ...(Object.keys(pages).length ? { pages } : {}),
     };
     c = { ...c, edition: out };
   }
@@ -633,7 +638,7 @@ export function nettoyer(brut, { jour = aujourdhui(), idsImages = null, boutique
   }
   if (e.edition && typeof e.edition === 'object') {
     const ed = nettoyerEdition(e.edition, { boutique });
-    out.edition = { accueil: ed.accueil, photos: ed.photos };
+    out.edition = { accueil: ed.accueil, photos: ed.photos, ...(ed.pages ? { pages: ed.pages } : {}) };
   }
   if (e.apparence && typeof e.apparence === 'object') out.apparence = nettoyerApparence(e.apparence) || {};
   return { etat: out, erreurs };
@@ -796,6 +801,29 @@ function resumeEditeur(avant, apres) {
     const ordreA = A.filter((s) => parB.has(s.id)).map((s) => s.id);
     const ordreB = B.filter((s) => parA.has(s.id)).map((s) => s.id);
     if (!egal(ordreA, ordreB)) out.push('Accueil : ordre des sections modifié');
+    // Pages intérieures
+    const NOMS_PAGES = { 'a-propos': 'À propos', services: 'Page de l’offre', boutique: 'Boutique', faq: 'FAQ', contact: 'Contact' };
+    for (const slug of PAGES_MODULABLES) {
+      const PA = ea.pages?.[slug] || listeDePage(slug);
+      const PB = eb.pages?.[slug] || listeDePage(slug);
+      if (egal(PA, PB)) continue;
+      const blocs = blocsDePage(slug);
+      const nomS = (s) => `« ${s.t === 'bloc' ? blocs.find((b) => b.id === s.id)?.label || s.id : nomModule(s.t)} »`;
+      const qa = new Map(PA.map((s) => [s.id, s]));
+      const qb = new Map(PB.map((s) => [s.id, s]));
+      for (const s of PB) {
+        const o = qa.get(s.id);
+        if (!o) out.push(`${NOMS_PAGES[slug]} : section ${nomS(s)} ajoutée`);
+        else {
+          if (Boolean(o.cache) !== Boolean(s.cache)) out.push(`${NOMS_PAGES[slug]} : ${nomS(s)} ${s.cache ? 'masquée' : 'affichée'}`);
+          if ((o.v || '') !== (s.v || '')) out.push(`${NOMS_PAGES[slug]} : nouveau style pour ${nomS(s)}`);
+        }
+      }
+      for (const s of PA) if (!qb.has(s.id)) out.push(`${NOMS_PAGES[slug]} : section ${nomS(s)} retirée`);
+      const oa = PA.filter((s) => qb.has(s.id)).map((s) => s.id);
+      const ob = PB.filter((s) => qa.has(s.id)).map((s) => s.id);
+      if (!egal(oa, ob)) out.push(`${NOMS_PAGES[slug]} : ordre des sections modifié`);
+    }
     const cles = new Set([...Object.keys(ea.photos || {}), ...Object.keys(eb.photos || {})]);
     let photos = 0;
     for (const k of cles) if (!egal(ea.photos?.[k] || [], eb.photos?.[k] || [])) photos++;
