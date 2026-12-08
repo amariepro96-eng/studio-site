@@ -59,3 +59,33 @@ export function alpha(hex, a) {
   if (!rgb) return hex;
   return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
 }
+
+// ---------- Couleurs de marque du questionnaire ----------
+// Le client peut donner plusieurs couleurs : la 1re est la principale, les suivantes sont
+// secondaires. Rangées dans brief.colors ; brief.color garde toujours la principale, pour les
+// dossiers d'avant (une seule couleur) et pour ce qui ne lit qu'elle.
+export const MAX_COULEURS_MARQUE = 3;
+const enHex = (c) => {
+  // Codes à 6 chiffres seulement, comme le questionnaire (« bad » n'est pas une couleur)
+  const rgb = /^#?[0-9a-fA-F]{6}$/.test(String(c ?? '').trim()) ? hexToRgb(c) : null;
+  return rgb ? rgbToHex(rgb).toUpperCase() : null;
+};
+export function couleursMarque(brief) {
+  const brut = Array.isArray(brief?.colors) && brief.colors.length ? brief.colors : [brief?.color];
+  const out = [];
+  for (const c of brut) {
+    const h = enHex(c);
+    if (h && !out.includes(h)) out.push(h);
+  }
+  return out.slice(0, MAX_COULEURS_MARQUE);
+}
+// { principale, secondaires } (principale vide s'il n'y a aucune couleur)
+export function marqueDe(brief) {
+  const [principale = '', ...secondaires] = couleursMarque(brief);
+  return { principale, secondaires };
+}
+// Range la liste dans le dossier : colors (toutes) et color (la principale)
+export function avecCouleurs(brief, liste) {
+  const propres = couleursMarque({ colors: liste });
+  return { ...brief, colors: propres, color: propres[0] || '' };
+}

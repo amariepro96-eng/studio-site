@@ -4,6 +4,7 @@ import { BlobError } from '@vercel/blob';
 import { sessionValide } from './securite.js';
 import { StoreError, validId, storageMode } from './store.js';
 import { emptyBrief } from '../engine/questions.js';
+import { avecCouleurs } from '../engine/color.js';
 
 export function fail(status, error, code) {
   return Response.json({ error, code }, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -107,5 +108,7 @@ export function sanitizeBrief(raw) {
   }
   if (out.siteType !== 'boutique') out.siteType = 'vitrine';
   if (!['oui', 'non'].includes(out.optionDevis)) out.optionDevis = '';
-  return out;
+  // Couleurs de marque : liste propre, et la principale aussi rangée seule (dossiers d'avant)
+  const avecListe = Array.isArray(raw?.colors) && raw.colors.length;
+  return avecListe ? avecCouleurs(out, out.colors) : { ...out, colors: [] };
 }

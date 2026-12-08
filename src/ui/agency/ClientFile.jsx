@@ -16,6 +16,7 @@ import { ThumbFrame, DeviceFrame, DeviceToggle, PageTabs } from '../Frames.jsx';
 import { Generating, PreviewModal, ImageStatus, archName, varyModel, nextPalette, MiseLabel } from '../App.jsx';
 import { emptyBrief, remoteSteps, missingLegal, SECTORS, GOALS, PAGES, FEATURES, LEGAL_FORMS } from '../../engine/questions.js';
 import { MOODS } from '../../engine/archetypes.js';
+import { couleursMarque } from '../../engine/color.js';
 import { renderPage, sitePages } from '../../engine/render.js';
 import { resumeReglages } from '../../engine/reglages.js';
 import { buildZip, zipName } from '../../engine/zip.js';
@@ -50,6 +51,22 @@ function AnswerValue({ f, b, srcOf }) {
   }
   if (f.type === 'logo') return b.logo ? <img className="logo-prev" src={srcOf(b.logo.id)} alt="Logo du client" /> : <span className="muted">Pas de logo</span>;
   if (f.type === 'toggle') return <span>{v === false ? 'Non' : 'Oui'}</span>;
+  if (f.type === 'colors') {
+    const l = couleursMarque(b);
+    return l.length ? (
+      <span>
+        {l.map((c, i) => (
+          <span key={c} className="couleur-marque">
+            <span className="swatch" style={{ background: c }} />
+            {c} {i === 0 ? '(principale)' : '(secondaire)'}
+            {i < l.length - 1 ? ' · ' : ''}
+          </span>
+        ))}
+      </span>
+    ) : (
+      <span className="muted">Pas de préférence</span>
+    );
+  }
   if (f.type === 'color') return v ? (
     <span>
       <span className="swatch" style={{ background: v.startsWith('#') ? v : '#' + v }} />

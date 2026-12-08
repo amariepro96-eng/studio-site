@@ -4,6 +4,7 @@ import { ICON_NAMES } from './icons.js';
 import { sectorLabel, GOALS, FEATURES, PAGES } from './questions.js';
 import { CONSIGNE_ANTI_IA } from './lookia.js';
 import { consigneReglages } from './reglages.js';
+import { marqueDe } from './color.js';
 
 export const SYSTEM = `Tu es directeur artistique et rédacteur web senior dans une agence française qui crée des sites pour des TPE et des indépendants.
 Tu écris en français, en vouvoyant le visiteur, avec des phrases courtes, concrètes et naturelles. Pas de jargon marketing creux (« leader », « excellence », « incontournable », « n°1 »), pas d'emojis.
@@ -31,7 +32,9 @@ export function briefText(brief) {
   if (brief.siteType === 'boutique') add('Produits listés par le client', brief.products ? '\n' + brief.products : '(aucun)');
   add('Points forts', brief.strengths);
   add('Ambiance souhaitée', (brief.moods || []).map((m) => label(MOODS, m)).join(', '));
-  add('Couleur de marque', brief.color);
+  const { principale, secondaires } = marqueDe(brief);
+  add('Couleur principale de la marque', principale);
+  add('Couleurs secondaires de la marque', secondaires.join(', '));
   add('Public visé', brief.audience);
   add('Inspirations', brief.inspirations);
   add('Téléphone', brief.phone);
@@ -39,6 +42,15 @@ export function briefText(brief) {
   add('Adresse', brief.address);
   add('Horaires', brief.hours ? '\n' + brief.hours : '');
   return L.join('\n');
+}
+
+// Couleurs de marque : le site les reprend telles quelles (principale = boutons et liens,
+// secondaires = accents et fonds de blocs) ; l'IA en tient compte pour le choix des directions et du fond
+function consigneCouleurs(brief) {
+  const { principale, secondaires } = marqueDe(brief);
+  if (!principale) return '';
+  return `
+Couleurs : le site reprendra les couleurs de marque du client (${[principale, ...secondaires].join(', ')}). La 1re sert aux boutons et aux liens${secondaires.length ? ', les suivantes aux touches de couleur et aux fonds de certains blocs' : ''}. Privilégie les directions et le fond ("clair" ou "sombre") qui mettent ces couleurs en valeur.`;
 }
 
 function conceptsPrompt(brief, reperes = '') {
@@ -59,7 +71,7 @@ Contraintes :
 - subheadline : une phrase de 12 à 25 mots, concrète, qui précise l'offre.
 - cta : 1 à 4 mots, un verbe d'action cohérent avec l'objectif principal (ex. « Réserver une table », « Demander un devis », « Voir la boutique », « Nous appeler »).
 - why : une phrase de 20 mots maximum qui explique au client pourquoi cette direction lui correspond.
-${reperes ? `\n${reperes}\n` : ''}${consigneReglages(Boolean(reperes))}
+${reperes ? `\n${reperes}\n` : ''}${consigneReglages(Boolean(reperes))}${consigneCouleurs(brief)}
 
 Réponds uniquement avec ce JSON :
 {"models":[{"archetype":"epure","headline":"…","subheadline":"…","cta":"…","why":"…","reglages":{"titre":1,"texte":17,"interligne":1.62,"espace":1,"boutons":"style","fond":"style"}}]}`;

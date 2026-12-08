@@ -61,6 +61,7 @@ export function emptyBrief() {
     strengths: '',
     moods: [],
     color: '',
+    colors: [],
     audience: '',
     inspirations: '',
     phone: '',
@@ -146,7 +147,7 @@ export const STEPS = [
     intro: 'L’ambiance que vous voulez dégager. Nous en tirerons 10 propositions différentes.',
     fields: [
       { id: 'moods', type: 'chips', label: 'Ambiance recherchée', hint: 'Choisissez jusqu’à 3 ambiances.', max: 3, options: MOODS },
-      { id: 'color', type: 'color', label: 'Couleur de votre marque', hint: 'Facultatif : sinon chaque modèle propose sa palette.' },
+      { id: 'color', type: 'colors', label: 'Couleurs de votre marque', hint: 'Facultatif : sinon chaque modèle propose sa palette. Jusqu’à 3 couleurs : la 1re est la couleur principale (boutons, liens), les autres des couleurs secondaires (touches de couleur, fonds de certains blocs).' },
       { id: 'audience', type: 'text', label: 'À qui s’adresse votre site ?', placeholder: 'Ex. Familles du quartier, professionnels pressés…' },
       { id: 'inspirations', type: 'textarea', label: 'Des sites ou marques que vous aimez', rows: 2, placeholder: 'Facultatif' },
     ],
@@ -254,6 +255,7 @@ export function validateStep(step, brief) {
     if (f.required && (!v || (typeof v === 'string' && !v.trim()))) errors[f.id] = 'Ce champ est nécessaire.';
     if (f.id === 'description' && v && v.trim().length < 15) errors[f.id] = 'Ajoutez une ou deux phrases de plus.';
     if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())) errors[f.id] = 'Cette adresse e-mail semble incomplète.';
+    if (f.type === 'colors' && (brief.colors || []).some((c) => !/^#?[0-9a-fA-F]{6}$/.test(String(c || '').trim()))) errors[f.id] = 'Un code couleur semble incomplet (ex. #1F5C4A). Corrigez-le ou retirez-le.';
     if (f.id === 'siret' && v && v.replace(/\s/g, '').length !== 14) errors[f.id] = 'Le numéro SIRET compte 14 chiffres.';
   }
   if (step.validate) Object.assign(errors, step.validate(brief));
