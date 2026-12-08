@@ -451,7 +451,7 @@ async function echec(runId, w, e, { marquer, relacher }) {
   if (e instanceof InspirationError && FATALES.includes(code)) {
     await updateCollecte((c) => {
       if (!c.run || c.run.id !== runId || !enMarche(c.run)) return null;
-      cloturer(c, 'erreur', { erreur: S(e.message, 300) });
+      cloturer(c, 'erreur', { erreur: S(e.message, 400) });
       return c;
     }).catch(() => {});
     return true;

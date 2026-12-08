@@ -129,7 +129,9 @@ export async function POST(req) {
     console.error('[generate]', part, status || e?.code || '-', message.slice(0, 400));
     if (e instanceof StepError) return fail(502, e.message, e.code);
     if (/workspace/i.test(message)) return fail(502, 'La clé Claude n’est rattachée à aucun workspace. Recréez-la en choisissant un workspace, ou ajoutez ANTHROPIC_WORKSPACE_ID dans Vercel.', 'workspace');
-    if (status === 401 || status === 403) return fail(502, 'La clé API a été refusée par Anthropic. Vérifiez ANTHROPIC_API_KEY.', 'auth');
+    const detail = String(e?.error?.error?.message || '').replace(/sk-ant-[\w-]+/g, 'sk-ant-…').slice(0, 160);
+    if (status === 401) return fail(502, 'La clé Claude n’est plus valable (supprimée, désactivée ou mal copiée) : créez-en une nouvelle sur platform.claude.com et collez-la dans Vercel (ANTHROPIC_API_KEY), puis redéployez.' + (detail ? ` Détail : ${detail}` : ''), 'auth');
+    if (status === 403) return fail(502, 'La clé Claude est reconnue, mais Anthropic lui refuse cette demande (droits de la clé ou du workspace).' + (detail ? ` Détail : ${detail}` : ''), 'auth');
     if (status === 400 && /credit|balance|billing/i.test(message)) return fail(402, 'Le crédit API du mois est épuisé. Il revient au prochain renouvellement, ou rechargez sur platform.claude.com (Billing).', 'credit');
     if (status === 404) return fail(502, `Le modèle « ${cfg.model} » est introuvable. Vérifiez la variable CLAUDE_MODEL.`, 'model');
     if (status === 429) return fail(429, 'Limite de débit de l’API atteinte.', 'rate_limited');
