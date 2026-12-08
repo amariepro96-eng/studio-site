@@ -202,7 +202,7 @@ export default function ComptesDevis({ studioName }) {
   const n = (e) => (comptes || []).filter((c) => c.etat === e).length;
   return (
     <div className="ss ag">
-      <AgencyBar studioName={studioName} current="reglages" />
+      <AgencyBar studioName={studioName} current="devis" />
       <main className="page page-narrow">
         <a className="back" href="/agence/reglages">
           Réglages

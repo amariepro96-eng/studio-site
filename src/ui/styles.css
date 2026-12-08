@@ -8268,3 +8268,259 @@ body:has(.ss.ag) {
 .ag .client-next.turn-agence {
   font-weight: 600;
 }
+
+/* ==========================================================================
+   Appli agence : menu (.app-header.ag-side)
+   Ordinateur : colonne fixe à gauche. Téléphone et tablette : barre en bas
+   avec les 4 pages de tous les jours et un bouton « Plus ».
+   Les pages ouvertes par les clients n'ont pas ce menu.
+   ========================================================================== */
+.ss .app-header.ag-side {
+  --ag-ink: #111312;
+  --ag-muted: #6c706d;
+  --ag-line: #ebebe8;
+  --ag-fond: #fafaf9;
+  --ag-actif: #efefec;
+  font-family: var(--sans);
+}
+.ag-side .ag-ico {
+  flex: none;
+}
+.ag-side .ag-groupe-titre {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ag-muted);
+}
+.ag-side .ag-lien,
+.ag-side .ag-plus {
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--ag-muted);
+}
+.ag-side .ag-aide {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ag-muted);
+}
+.ag-side .ag-voile {
+  display: none;
+}
+.ss .app-header.ag-side .app-nav a,
+.ss .app-header.ag-side .ag-lien {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 38px;
+  padding: 0 10px;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ag-muted);
+  font-weight: 500;
+  font-size: 0.94rem;
+  text-decoration: none;
+  white-space: nowrap;
+  width: 100%;
+  text-align: left;
+}
+.ss .app-header.ag-side .app-nav a:hover,
+.ss .app-header.ag-side .ag-lien:hover {
+  background: var(--ag-actif);
+  color: var(--ag-ink);
+}
+.ss .app-header.ag-side .app-nav a[aria-current='page'] {
+  background: var(--ag-actif);
+  color: var(--ag-ink);
+  font-weight: 600;
+}
+
+/* ----- Ordinateur : colonne à gauche ----- */
+@media (min-width: 1000px) {
+  body:has(.ag-side) {
+    padding-left: 236px;
+  }
+  .ss .app-header.ag-side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 236px;
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 20px 12px 14px;
+    background: var(--ag-fond);
+    border-bottom: 0;
+    border-right: 1px solid var(--ag-line);
+    overflow-y: auto;
+  }
+  .ss .app-header.ag-side .brand {
+    padding: 2px 10px 18px;
+  }
+  .ss .app-header.ag-side .brand-name {
+    display: inline;
+  }
+  .ss .app-header.ag-side .app-nav {
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    height: auto;
+    overflow: visible;
+  }
+  .ag-side .ag-groupe {
+    display: grid;
+    gap: 2px;
+  }
+  .ag-side .ag-groupe-titre {
+    padding: 0 10px 5px;
+  }
+  .ag-side .ag-pied {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--ag-line);
+  }
+  .ag-side .ag-aide {
+    padding: 4px 10px 8px;
+  }
+  .ag-side .ag-plus {
+    display: none;
+  }
+}
+
+/* ----- Téléphone et tablette : barre en bas ----- */
+@media (max-width: 999.98px) {
+  body:has(.ag-side) {
+    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+  .ss .app-header.ag-side {
+    height: 50px;
+    gap: 0;
+    justify-content: center;
+  }
+  .ss .app-header.ag-side .brand-name {
+    display: inline;
+  }
+  .ss .app-header.ag-side .app-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    height: auto;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+    border-top: 1px solid var(--ag-line);
+    overflow: visible;
+  }
+  .ag-side .ag-groupe {
+    display: contents;
+  }
+  .ag-side .ag-groupe-titre,
+  .ag-side .ag-pied,
+  .ss .app-header.ag-side .app-nav a:not([data-bas]) {
+    display: none;
+  }
+  .ss .app-header.ag-side .app-nav a[data-bas],
+  .ag-side .ag-plus {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 50px;
+    padding: 0 2px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    border-radius: 10px;
+    text-align: center;
+    overflow: hidden;
+  }
+  .ss .app-header.ag-side .app-nav a[data-bas][aria-current='page'],
+  .ag-side .ag-plus[aria-current='page'] {
+    background: none;
+    color: var(--ag-ink);
+    font-weight: 650;
+  }
+  .ag-side .ag-plus {
+    position: fixed;
+    right: 4px;
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    z-index: 62;
+    width: calc((100vw - 8px) / 5);
+    display: flex;
+    align-items: center;
+  }
+
+  /* « Plus » ouvert : tout le menu, en liste, au-dessus de la page */
+  .ss .app-header.ag-side.ag-ouvert .app-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    max-height: 82vh;
+    overflow-y: auto;
+    padding: 18px 14px calc(70px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -18px 40px -20px rgba(17, 19, 18, 0.35);
+  }
+  .ag-side.ag-ouvert .ag-groupe {
+    display: grid;
+    gap: 2px;
+  }
+  .ag-side.ag-ouvert .ag-groupe-titre {
+    display: block;
+    padding: 0 10px 4px;
+  }
+  .ag-side.ag-ouvert .ag-pied {
+    display: grid;
+    padding-top: 10px;
+    border-top: 1px solid var(--ag-line);
+  }
+  .ag-side.ag-ouvert .ag-aide {
+    padding: 2px 10px 8px;
+  }
+  .ss .app-header.ag-side.ag-ouvert .app-nav a,
+  .ss .app-header.ag-side.ag-ouvert .app-nav a[data-bas] {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 46px;
+    padding: 0 10px;
+    font-size: 1rem;
+    text-align: left;
+  }
+  .ss .app-header.ag-side.ag-ouvert .app-nav a[aria-current='page'] {
+    background: var(--ag-actif);
+  }
+  .ss .app-header.ag-side.ag-ouvert .ag-lien {
+    height: 46px;
+    font-size: 1rem;
+  }
+  .ag-side.ag-ouvert .ag-voile {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    border: 0;
+    background: rgba(17, 19, 18, 0.32);
+  }
+}
+
+@media print {
+  body:has(.ag-side) {
+    padding: 0;
+  }
+  .ss .app-header.ag-side {
+    display: none;
+  }
+}
