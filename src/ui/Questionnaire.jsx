@@ -2,6 +2,7 @@
 import { useState, useRef } from 'react';
 import { STEPS, validateStep, validateBrief, EXAMPLES, emptyBrief } from '../engine/questions.js';
 import { prepareImage, MAX_PHOTOS } from '../ai/images.js';
+import { MAX_COULEURS_MARQUE } from '../engine/color.js';
 
 // Envoi des photos du client : redimensionnées dans le navigateur, jamais envoyées au serveur
 function PhotoField({ f, photos, setPhotos }) {
@@ -120,6 +121,66 @@ function ToggleField({ f, brief, set, aiAvailable }) {
   );
 }
 
+// Couleurs de la marque : la 1re est la principale, les suivantes secondaires.
+// Rangées dans brief.colors ; brief.color garde la principale (dossiers d'avant à une couleur).
+const HEX = /^#?[0-9a-fA-F]{6}$/;
+const enDiese = (c) => (c.startsWith('#') ? c : '#' + c);
+function ColorsField({ f, brief, set, error }) {
+  const liste = Array.isArray(brief.colors) && brief.colors.length ? brief.colors : brief.color ? [brief.color] : [];
+  const id = `q-${f.id}`;
+  const hintId = f.hint ? `${id}-hint` : undefined;
+  const ranger = (l) => {
+    set('colors', l);
+    set('color', HEX.test(l[0] || '') ? enDiese(l[0]) : '');
+  };
+  const changer = (i, c) => ranger(liste.map((x, j) => (j === i ? c : x)));
+  const retirer = (i) => ranger(liste.filter((_, j) => j !== i));
+  const principale = (i) => ranger([liste[i], ...liste.filter((_, j) => j !== i)]);
+  // Couleur proposée pour une nouvelle ligne : une teinte qui n'est pas déjà prise
+  const proposees = ['#3F3FD8', '#E8B04B', '#1F5C4A', '#C2410C'];
+  const ajouter = () => ranger([...liste, proposees.find((c) => !liste.some((x) => x.toUpperCase() === c)) || '#888888']);
+  return (
+    <div className="q-field">
+      <span className="q-label" id={id}>
+        {f.label}
+      </span>
+      {f.hint && (
+        <p className="q-hint" id={hintId}>
+          {f.hint}
+        </p>
+      )}
+      <div className="q-colors" role="group" aria-labelledby={id} aria-describedby={hintId}>
+        {liste.map((c, i) => {
+          const valid = HEX.test(c || '');
+          const nom = i === 0 ? 'Couleur principale' : `Couleur secondaire ${liste.length > 2 ? i : ''}`.trim();
+          return (
+            <div className="q-color" key={i}>
+              <span className="q-color-role">{nom}</span>
+              <input type="color" aria-label={`${nom} : choisir`} value={valid ? enDiese(c).toLowerCase() : '#3f3fd8'} onChange={(e) => changer(i, e.target.value.toUpperCase())} />
+              <input type="text" aria-label={`${nom} : code`} value={c} placeholder="Ex. #1F5C4A" onChange={(e) => changer(i, e.target.value.trim())} />
+              {i > 0 && (
+                <button type="button" className="btn-text" onClick={() => principale(i)}>
+                  En faire la principale
+                </button>
+              )}
+              <button type="button" className="btn-text" onClick={() => retirer(i)}>
+                Retirer
+              </button>
+            </div>
+          );
+        })}
+        {!liste.length && <span className="q-hint">Aucune couleur imposée</span>}
+        {liste.length < MAX_COULEURS_MARQUE && (
+          <button type="button" className="btn-text q-color-add" onClick={ajouter}>
+            {liste.length ? '+ Ajouter une couleur secondaire' : '+ Choisir une couleur'}
+          </button>
+        )}
+      </div>
+      {error && <p className="q-error">{error}</p>}
+    </div>
+  );
+}
+
 export function Field({ f, brief, set, error, extra = {} }) {
   if (f.showIf && !f.showIf(brief)) return null;
   if (f.type === 'photos' && extra.renderPhotos) return extra.renderPhotos(f, error);
@@ -127,6 +188,7 @@ export function Field({ f, brief, set, error, extra = {} }) {
   if (f.type === 'logo') return extra.renderLogo ? extra.renderLogo(f, error) : null;
   if (f.type === 'toggle' && extra.hideUnavailable && !extra.aiAvailable) return null;
   if (f.type === 'toggle') return <ToggleField f={f} brief={brief} set={set} aiAvailable={!!extra.aiAvailable} />;
+  if (f.type === 'colors') return <ColorsField f={f} brief={brief} set={set} error={error} />;
   const v = brief[f.id];
   const id = `q-${f.id}`;
   const errId = error ? `${id}-err` : undefined;

@@ -1,5 +1,6 @@
 // Réglages côté serveur (lus depuis les variables d'environnement Vercel)
 import crypto from 'node:crypto';
+import { avecCouleurs } from '../engine/color.js';
 
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
 
@@ -60,5 +61,6 @@ export function cleanBrief(raw) {
   for (const k of FIELDS) b[k] = typeof raw?.[k] === 'string' ? raw[k].slice(0, k === 'description' || k === 'services' || k === 'products' ? 3000 : 600) : '';
   for (const k of LISTS) b[k] = Array.isArray(raw?.[k]) ? raw[k].filter((x) => typeof x === 'string').slice(0, 12).map((x) => x.slice(0, 40)) : [];
   if (b.siteType !== 'boutique') b.siteType = 'vitrine';
-  return b;
+  // Plusieurs couleurs de marque (la 1re est la principale) ; sinon la couleur seule d'avant
+  return Array.isArray(raw?.colors) && raw.colors.length ? avecCouleurs(b, raw.colors.filter((x) => typeof x === 'string')) : b;
 }

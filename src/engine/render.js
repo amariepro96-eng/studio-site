@@ -8,7 +8,7 @@ import { art } from './art.js';
 import { icon } from './icons.js';
 import { esc, rng, pick, formatPrice, priceNumber, slugify, lines, hashString } from './util.js';
 import { distributeur, imageUtilisable, memeService } from './placement.js';
-import { mix, onColor, ensureContrast, isHex, luminance, alpha } from './color.js';
+import { mix, onColor, ensureContrast, isHex, luminance, alpha, marqueDe } from './color.js';
 import { aujourdhui, jourValide, decaler, jourTexte, fenetreAnnonce, dansFenetre, texteAnnonce, iconeDe, iconeSvg, feteParId, motifUrl } from './espace.js';
 import { balisesSeo } from './seo.js';
 import { appliquerReglages, paletteDuFond } from './reglages.js';
@@ -67,10 +67,15 @@ export function resolveModel(model) {
   return { ...model, seed, arch, comp, flavor, variants, tokens, offerVariant, paletteIndex, mise };
 }
 
-export function computeTheme(arch, paletteIndex, brandColor) {
+// brandColor : couleur principale de la marque. secondaires : ses autres couleurs (la 1re
+// remplace l'accent du modèle, la 2e sa troisième teinte). Sans elles, la palette du modèle.
+export function computeTheme(arch, paletteIndex, brandColor, secondaires = []) {
   const p = { ...arch.palettes[paletteIndex % arch.palettes.length] };
   const brand = String(brandColor || '').trim();
   if (isHex(brand)) p.primary = brand.startsWith('#') ? brand : '#' + brand;
+  const [accent, troisieme] = (secondaires || []).filter(isHex);
+  if (accent) p.accent = accent;
+  if (troisieme) p.third = troisieme;
   const dark = luminance(p.bg) < 0.2;
   // Texte secondaire et couleur d'accent écrite : lisibles (4,5:1) sur le fond, sur les sections de couleur
   // et sur les pastilles teintées (étapes, icônes)
@@ -85,6 +90,8 @@ export function computeTheme(arch, paletteIndex, brandColor) {
     third: p.third || mix(p.primary, p.accent, 0.5),
     onPrimary: onColor(p.primary),
     onAccent: onColor(p.accent),
+    // Accent écrit (chiffres des étapes) : assez visible sur le fond, même avec une couleur de marque claire
+    accentInk: ensureContrast(p.accent, p.bg, 3),
     primarySoft: mix(p.primary, p.bg, dark ? 0.78 : 0.86),
     accentSoft: mix(p.accent, p.bg, 0.8),
     primaryDeep: mix(p.primary, '#000000', 0.32),
@@ -116,6 +123,14 @@ export function computeTheme(arch, paletteIndex, brandColor) {
   return t;
 }
 
+// Thème d'un site : couleurs de marque du questionnaire, sauf ce que l'agence a réglé dans
+// l'onglet Apparence (sa couleur principale, une autre palette ou son propre accent passent avant)
+export function themeDuSite(arch, paletteIndex, brief, apparence = null) {
+  const { principale, secondaires } = marqueDe(brief);
+  const agencePalette = Boolean(apparence?.palette || apparence?.accent);
+  return computeTheme(arch, paletteIndex, apparence?.couleur || principale, agencePalette ? [] : secondaires);
+}
+
 function fontStack(f) {
   if (!f) return null;
   return `'${f.name}', ${SERIF_FONTS.includes(f.name) ? 'Georgia, "Times New Roman", serif' : 'system-ui, -apple-system, "Segoe UI", sans-serif'}`;
@@ -131,7 +146,7 @@ function cssVars(arch, t) {
   const display = fontStack(arch.fonts.display);
   const body = fontStack(arch.fonts.body) || display;
   const r = parseInt(k.radius, 10) || 0;
-  return `:root{--bg:${t.bg};--surface:${t.surface};--text:${t.text};--muted:${t.muted};--primary:${t.primary};--on-primary:${t.onPrimary};--primary-ink:${t.primaryInk};--primary-soft:${t.primarySoft};--primary-deep:${t.primaryDeep};--accent:${t.accent};--on-accent:${t.onAccent};--accent-soft:${t.accentSoft};--third:${t.third};--line:${t.line};--line-soft:${t.lineSoft};--footer-bg:${t.footerBg};--footer-text:${t.footerText};--footer-line:${t.footerLine};--header-bg:${t.bg};--radius:${k.radius};--radius-lg:${k.radiusLg};--radius-sm:${r > 10 ? '10px' : k.radius};--btn-radius:${k.btnRadius};--icon-radius:${k.iconRadius};--font-display:${display};--font-body:${body};--display-weight:${k.displayWeight};--display-tracking:${k.tracking};--display-case:${k.case};--display-lh:${k.lh};--h1:min(${k.h1}, 10.5svh);--h1-big:min(${k.h1Big}, 12.5svh);--h1-page:clamp(2.3rem,4.8vw,4.2rem);--h2:clamp(1.85rem,3.4vw,3rem);--body-size:${k.bodySize};${k.bodyLh ? `--body-lh:${k.bodyLh};` : ''}--section-pad:${k.sectionPad};--max:1200px;color-scheme:${t.dark ? 'dark' : 'light'}}`;
+  return `:root{--bg:${t.bg};--surface:${t.surface};--text:${t.text};--muted:${t.muted};--primary:${t.primary};--on-primary:${t.onPrimary};--primary-ink:${t.primaryInk};--primary-soft:${t.primarySoft};--primary-deep:${t.primaryDeep};--accent:${t.accent};--on-accent:${t.onAccent};--accent-soft:${t.accentSoft};--accent-ink:${t.accentInk};--third:${t.third};--line:${t.line};--line-soft:${t.lineSoft};--footer-bg:${t.footerBg};--footer-text:${t.footerText};--footer-line:${t.footerLine};--header-bg:${t.bg};--radius:${k.radius};--radius-lg:${k.radiusLg};--radius-sm:${r > 10 ? '10px' : k.radius};--btn-radius:${k.btnRadius};--icon-radius:${k.iconRadius};--font-display:${display};--font-body:${body};--display-weight:${k.displayWeight};--display-tracking:${k.tracking};--display-case:${k.case};--display-lh:${k.lh};--h1:min(${k.h1}, 10.5svh);--h1-big:min(${k.h1Big}, 12.5svh);--h1-page:clamp(2.3rem,4.8vw,4.2rem);--h2:clamp(1.85rem,3.4vw,3rem);--body-size:${k.bodySize};${k.bodyLh ? `--body-lh:${k.bodyLh};` : ''}--section-pad:${k.sectionPad};--max:1200px;color-scheme:${t.dark ? 'dark' : 'light'}}`;
 }
 
 // ---------- Pages ----------
@@ -187,7 +202,7 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
   const apparence = apparenceDuSite(content);
   const m = resolveModel(apparence ? { ...model, apparence } : model);
   const arch = m.arch;
-  const t = computeTheme(arch, m.paletteIndex, apparence?.couleur || brief.color);
+  const t = themeDuSite(arch, m.paletteIndex, brief, apparence);
   const pages = sitePages(brief, content);
   const has = (slug) => pages.some((p) => p.slug === slug);
   const link = (slug) => (mode === 'export' ? `href="${slug}.html"` : `href="#${slug}" data-page="${slug}"`);

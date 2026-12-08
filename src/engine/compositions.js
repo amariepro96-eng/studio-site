@@ -151,7 +151,7 @@ export const COMPOSITIONS = {
 .a-audacieux .visual{background:var(--primary)}
 .a-audacieux .visual img{filter:grayscale(1) contrast(1.15) brightness(1.05);mix-blend-mode:multiply}
 .a-audacieux .band-quote .band-bg,.a-audacieux .hero-cover .hero-bg,.a-audacieux .cta-image .band-bg{background:var(--primary)}
-.a-audacieux .step-num{color:var(--accent)}`,
+.a-audacieux .step-num{color:var(--accent-ink,var(--accent))}`,
   },
   doux: {
     heroes: ['centered', 'collage'],

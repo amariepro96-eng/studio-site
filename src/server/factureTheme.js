@@ -1,6 +1,7 @@
 // Couleurs et logo de la facture, repris du modèle de site choisi par le client, pour que la
 // facture Factur-X soit « aux couleurs de son site ». Renvoie null si pas de site/modèle.
-import { resolveModel, computeTheme } from '../engine/render.js';
+import { resolveModel, themeDuSite } from '../engine/render.js';
+import { marqueDe } from '../engine/color.js';
 
 function logoDepuisBrief(brief) {
   const u = brief?.logoFile || brief?.logoUrl || '';
@@ -18,13 +19,14 @@ export function themeDossier(rec) {
     const model = rec?.result?.models?.find((m) => m.id === rec?.choice?.modelId);
     if (!model) return null;
     const r = resolveModel(model);
-    const t = computeTheme(r.arch, r.paletteIndex, rec?.brief?.color);
-    // Si le client a choisi une couleur de marque au questionnaire, toute la facture est dans
-    // cette couleur (sinon on garde les deux teintes de la palette du modèle, comme son site).
-    const marque = /^#?[0-9a-f]{6}$/i.test(String(rec?.brief?.color || '').trim());
+    const t = themeDuSite(r.arch, r.paletteIndex, rec?.brief);
+    // Si le client a choisi une seule couleur de marque au questionnaire, toute la facture est dans
+    // cette couleur ; avec une couleur secondaire, elle sert d'accent (sinon on garde les deux
+    // teintes de la palette du modèle, comme son site).
+    const { principale, secondaires } = marqueDe(rec?.brief);
     return {
       primary: t.primary,
-      accent: marque ? t.primary : t.accent,
+      accent: principale && !secondaires.length ? t.primary : t.accent,
       primarySoft: t.primarySoft,
       onPrimary: t.onPrimary,
       text: t.text,
