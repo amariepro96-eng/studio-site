@@ -336,7 +336,7 @@ Réponds uniquement en JSON :
 - trouvailles : 0 à 4 fonctionnalités ou façons de présenter qui sortent de l'ordinaire et pourraient servir à d'autres entreprises (ex. « Configurateur de bouquet en 3 étapes », « Carte des chantiers réalisés », « Horaires qui indiquent "ouvert maintenant" »). Pour chacune : un titre court et une phrase qui décrit comment c'est fait. Rien de banal (pas « formulaire de contact », pas « galerie photo » sans originalité).
 - idees : 3 à 6 idées concrètes qu'une agence pourrait réutiliser pour un autre client de ce métier, formulées comme des idées (ex. « Afficher les horaires du jour dès le haut de page »).
 - atouts : 2 à 5 avantages de ce site, formulés comme des qualités à reprendre (ex. « La carte se lit d'un coup d'œil sur téléphone », « Les photos montrent le vrai lieu et l'équipe »).
-- styleProche : la direction artistique de Studio Site la plus proche, parmi : ${ARCHETYPES.map((a) => `${a.id} (${a.name})`).join(', ')}.
+- styleProche : la direction artistique de Clic & Crayon la plus proche, parmi : ${ARCHETYPES.map((a) => `${a.id} (${a.name})`).join(', ')}.
 - note : de 1 à 5, l'intérêt de ce site comme source d'inspiration (5 = remarquable).
 - originalite : de 1 à 5, à quel point le site est authentique et unique : 5 = identité visuelle propre, mise en page pensée pour cette entreprise, vraies photos, ton personnel ; 1 = thème générique, photos de banque d'images, texte passe-partout.
 - identite : pour le site actuel du client seulement, ce qu'il faut garder de son identité (couleurs, logo, ton) en une ou deux phrases ; sinon chaîne vide.`;
@@ -481,7 +481,7 @@ ${lignesReperes(reperes).map((l) => `- ${l}`).join('\n')}
   }
 Réponds uniquement en JSON :
 - resume : 2 ou 3 phrases pour l'agence : ce qui ressort de ces sites pour ce client.
-- stylesConseilles : 3 à 5 directions artistiques de Studio Site, de la plus adaptée à la moins adaptée, chacune avec une raison courte. Directions : ${ARCHETYPES.map((a) => `${a.id} (${a.name})`).join(', ')}.
+- stylesConseilles : 3 à 5 directions artistiques de Clic & Crayon, de la plus adaptée à la moins adaptée, chacune avec une raison courte. Directions : ${ARCHETYPES.map((a) => `${a.id} (${a.name})`).join(', ')}.
 - fonctionnalites : 3 à 8 fonctionnalités utiles à ce client, chacune avec une raison courte, parmi : ${IDS_FONCTIONNALITES.join(', ')}.
 - trouvailles : 0 à 4 fonctionnalités ou façons de présenter originales vues sur ces sites qui serviraient vraiment CE client, chacune avec un titre court et une phrase qui dit comment l'adapter à son site. Uniquement ce qui est compatible avec son brief.
 - idees : 6 à 10 idées de sections, de contenus ou d'angles pour SON site, concrètes et adaptées à ce qu'il a écrit (ex. « Une section "La journée au fournil" avec 3 étapes en photos »). Aucune idée ne doit supposer un fait absent du brief (prix, label, année, livraison…).

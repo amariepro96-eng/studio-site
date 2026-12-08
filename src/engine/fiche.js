@@ -56,6 +56,6 @@ export function ficheBrief(brief, extra = {}, steps = STEPS) {
     })
     .filter((s) => s.champs.length);
   const dossier = (extra.dossier || []).filter((c) => c && String(c.valeur || '').trim());
-  if (dossier.length) sections.push({ titre: 'Dossier Studio Site', champs: dossier });
+  if (dossier.length) sections.push({ titre: 'Dossier Clic & Crayon', champs: dossier });
   return sections;
 }

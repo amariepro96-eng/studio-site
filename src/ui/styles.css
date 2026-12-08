@@ -1,4 +1,4 @@
-/* Studio Site — interface de l'agence et pages client.
+/* Clic & Crayon — interface de l'agence et pages client.
    Les sites générés ont leur propre CSS (src/engine/css.js).
    Direction : papier gris-vert, encre, vert sapin pour agir, safran quand c'est à vous de jouer. */
 .ss {
@@ -261,23 +261,10 @@ body {
   color: var(--ink);
 }
 .brand-mark {
-  display: grid;
-  gap: 3px;
-  width: 20px;
-}
-.brand-mark span {
   display: block;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--ink);
-}
-.brand-mark span:nth-child(2) {
-  width: 70%;
-  background: var(--accent);
-}
-.brand-mark span:nth-child(3) {
-  width: 45%;
-  background: var(--saffron);
+  flex: none;
+  width: 26px;
+  height: 26px;
 }
 .app-nav {
   display: flex;
@@ -8173,9 +8160,6 @@ body:has(.ss.ag) {
   background: var(--sunken);
   color: var(--ink);
   font-weight: 600;
-}
-.ag .brand-mark span:nth-child(2) {
-  background: var(--ink);
 }
 
 /* Pages et boutons */

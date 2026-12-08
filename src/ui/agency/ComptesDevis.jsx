@@ -210,7 +210,7 @@ export default function ComptesDevis({ studioName }) {
         <div className="page-head">
           <div>
             <h1>Comptes Devis & Factures</h1>
-            <p className="muted">L’appli Devis & Factures de tes clients : l’état de chaque accès, et de quoi le suspendre, le réinitialiser ou le supprimer. Les mots de passe ne sont jamais visibles, ni par toi ni par Studio Site : ils sont enregistrés sous une forme chiffrée qu’on ne peut pas relire. Tu ne vois pas non plus leurs devis, leurs factures ni leurs prix.</p>
+            <p className="muted">L’appli Devis & Factures de tes clients : l’état de chaque accès, et de quoi le suspendre, le réinitialiser ou le supprimer. Les mots de passe ne sont jamais visibles, ni par toi ni par Clic & Crayon : ils sont enregistrés sous une forme chiffrée qu’on ne peut pas relire. Tu ne vois pas non plus leurs devis, leurs factures ni leurs prix.</p>
           </div>
           <a className="btn secondary" href="/devis" target="_blank" rel="noopener noreferrer">
             Ouvrir l’appli

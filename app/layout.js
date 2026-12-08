@@ -1,8 +1,10 @@
 import '../src/ui/styles.css';
+import { NOM_APPLI, ICONE_ONGLET } from '../src/engine/marque.js';
 
 export const metadata = {
-  title: { default: process.env.NEXT_PUBLIC_APP_NAME || 'Studio Site', template: `%s — ${process.env.NEXT_PUBLIC_APP_NAME || 'Studio Site'}` },
+  title: { default: NOM_APPLI, template: `%s — ${NOM_APPLI}` },
   description: 'Création de sites internet pour les commerces, artisans et indépendants.',
+  icons: { icon: ICONE_ONGLET },
 };
 
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#F3F4F1' };

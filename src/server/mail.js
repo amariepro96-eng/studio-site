@@ -47,7 +47,7 @@ export async function envoyerMail({ to, toName = '', subject, text, replyTo = ''
   if (!mailPret()) throw new StoreError('Envoi d’e-mails pas branché : ajoute BREVO_API_KEY et EMAIL_FROM dans Vercel.', 'mail_off', 503);
   if (!emailValide(to)) throw new StoreError('Adresse e-mail du destinataire invalide.', 'bad_email', 400);
   const body = {
-    sender: { email: e.from, name: String(fromName || e.fromName || 'Studio Site').slice(0, 70) },
+    sender: { email: e.from, name: String(fromName || e.fromName || 'Clic & Crayon').slice(0, 70) },
     to: [{ email: String(to).trim(), ...(toName ? { name: String(toName).slice(0, 70) } : {}) }],
     subject: String(subject).slice(0, 200),
     textContent: String(text),

@@ -3,13 +3,16 @@
 import { useEffect, useState } from 'react';
 import { STAGES, stageIndex } from '../engine/records.js';
 
+// Le tampon de Clic & Crayon (crayon et flèche croisés), en petit à côté du nom
+const TAMPON =
+  'M395 200C395 307.7 307.7 395 200 395C92.3 395 5 307.7 5 200C5 92.3 92.3 5 200 5C307.7 5 395 92.3 395 200ZM381 200C381 100.04 299.96 19 200 19C100.04 19 19 100.04 19 200C19 299.96 100.04 381 200 381C299.96 381 381 299.96 381 200ZM114.07 92.05L156.22 113.34Q156.93 113.7 157.44 114.31L278.99 259.17Q284.97 266.3 284.16 275.58Q283.35 284.85 276.22 290.83Q269.09 296.82 259.81 296.01Q250.54 295.19 244.56 288.06L123 143.2Q122.49 142.6 122.26 141.83L108.61 96.63Q108.05 94.78 108.7 93.57Q109.35 92.36 111.2 91.8Q112.69 91.35 114.07 92.05ZM291.47 96.29L273.71 182.56Q272.93 186.36 269.14 185.58Q268.18 185.38 267.43 184.75L249.02 169.31L231.36 190.35L208.09 162.62L221.71 146.39L203.31 130.95Q200.34 128.46 202.83 125.49Q203.46 124.74 204.37 124.38L286.25 91.91Q289.85 90.48 291.28 94.08Q291.71 95.16 291.47 96.29ZM168.64 209.65L191.91 237.38L145.9 292.2Q141.16 297.85 133.8 298.5Q126.45 299.14 120.79 294.4Q115.14 289.65 114.49 282.29Q113.85 274.94 118.6 269.28ZM246.45 250.05L145.32 129.53L140.1 133.92L241.23 254.44ZM255.12 242.78L153.99 122.26L149.6 125.95L250.72 246.47ZM131.43 141.19L232.56 261.71L236.95 258.02L135.82 137.5ZM244.51 275.96L250.49 283.08Q254.41 287.75 260.49 288.29Q266.56 288.82 271.24 284.9Q275.91 280.98 276.44 274.9Q276.97 268.82 273.05 264.15L267.07 257.03ZM121.89 113.79L127.98 133.97L147.48 117.61L128.66 108.11Z';
+
 export function BrandMark() {
   return (
-    <span className="brand-mark" aria-hidden="true">
-      <span />
-      <span />
-      <span />
-    </span>
+    <svg className="brand-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+      <circle cx="200" cy="200" r="194" fill="#FBF3E4" />
+      <path fill="#B8432B" fillRule="evenodd" d={TAMPON} />
+    </svg>
   );
 }
 
@@ -52,7 +55,7 @@ const MENU = [
   { titre: 'Outil', liens: [['reglages', '/agence/reglages', 'Réglages']] },
 ];
 
-export function AgencyBar({ studioName = 'Studio Site', current = 'clients' }) {
+export function AgencyBar({ studioName = 'Clic & Crayon', current = 'clients' }) {
   const [ouvert, setOuvert] = useState(false);
   const [invite, setInvite] = useState(null); // proposition d'installation du navigateur (Chrome, Edge)
   const [aideIphone, setAideIphone] = useState(false);
@@ -172,7 +175,7 @@ export function MiniStages({ status }) {
 // Cadre des pages ouvertes par le client
 // `dossier` : identifiant du dossier, pour le lien « Mon dossier » qui ramène au portail du client
 export function ClientShell({ studio, children, aside, dossier }) {
-  const name = studio?.studioName || 'Studio Site';
+  const name = studio?.studioName || 'Clic & Crayon';
   return (
     <div className="ss ss-public">
       <header className={`public-header${dossier ? ' avec-dossier' : ''}`}>

@@ -163,7 +163,7 @@ export async function consommerCode(code) {
 // ---------- Activation (premier téléphone, ou nouveau téléphone) ----------
 export async function preparerActivation() {
   const secret = nouveauSecret();
-  let emetteur = 'Studio Site';
+  let emetteur = 'Clic & Crayon';
   try {
     emetteur = (await getSettings()).studioName || emetteur;
   } catch {}
@@ -259,8 +259,8 @@ export async function prevenirTelephoneRelie(quoi = 'relié') {
     const quand = new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' });
     await envoyerMail({
       to: s.email,
-      subject: `${s.studioName || 'Studio Site'} : téléphone ${quoi} à la connexion sécurisée`,
-      text: `Bonjour,\n\nUn téléphone vient d’être ${quoi} à la double authentification de ton espace agence, le ${quand}.\n\nC’est toi : rien à faire.\n\nCe n’est pas toi : quelqu’un connaît ton mot de passe agence. Dans Vercel, change tout de suite AGENCY_PASSWORD, ajoute ou modifie AGENCY_2FA_RESET avec une nouvelle valeur, puis Redeploy et relie ton téléphone (document 10, §J et §Q).\n\n${s.studioName || 'Studio Site'}`,
+      subject: `${s.studioName || 'Clic & Crayon'} : téléphone ${quoi} à la connexion sécurisée`,
+      text: `Bonjour,\n\nUn téléphone vient d’être ${quoi} à la double authentification de ton espace agence, le ${quand}.\n\nC’est toi : rien à faire.\n\nCe n’est pas toi : quelqu’un connaît ton mot de passe agence. Dans Vercel, change tout de suite AGENCY_PASSWORD, ajoute ou modifie AGENCY_2FA_RESET avec une nouvelle valeur, puis Redeploy et relie ton téléphone (document 10, §J et §Q).\n\n${s.studioName || 'Clic & Crayon'}`,
       fromName: s.studioName,
     });
   } catch (e) {

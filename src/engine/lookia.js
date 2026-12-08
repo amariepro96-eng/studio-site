@@ -1,6 +1,6 @@
 // Les tics des sites « faits par une IA » : ce qui trahit un site généré plutôt que dessiné.
 // Règles tirées de Hallmark (Nutlope/hallmark, MIT) et d'Impeccable (pbakaus/impeccable,
-// Apache-2.0), adaptées aux sites vitrines de Studio Site. Utilisé par le contrôle des 48 versions
+// Apache-2.0), adaptées aux sites vitrines de Clic & Crayon. Utilisé par le contrôle des 48 versions
 // (scripts/audit-look-ia.mjs) et par la relecture des textes écrits par l'IA (FORMULES_IA).
 
 // ---------- Textes : formules toutes faites ----------

@@ -23,6 +23,7 @@ import { PARTS } from '../engine/prompts.js';
 import { aiImagesNeeded, generateImages } from '../ai/images.js';
 import { ClientStepper, AgencyForm } from './Questionnaire.jsx';
 import { ThumbFrame, DeviceFrame, DeviceToggle, PageTabs } from './Frames.jsx';
+import { BrandMark } from './Chrome.jsx';
 
 const store = {
   get(key) {
@@ -68,11 +69,7 @@ function Header({ mode, appName, modeSwitch, onHome }) {
   return (
     <header className="app-header">
       <button type="button" className="brand" onClick={onHome} aria-label={`${appName} — revenir au début`}>
-        <span className="brand-mark" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
+        <BrandMark />
         {appName}
       </button>
       <div className="app-header-right">
@@ -471,7 +468,7 @@ function FinalView({ result, model, brief, images, agency, onBack, onEdit, onUpd
 }
 
 // ---------- Application ----------
-export default function App({ mode = 'client', runner = null, imagesFn = null, imageGen = null, saveFile, banner = null, modeSwitch = null, appName = 'Studio Site', header }) {
+export default function App({ mode = 'client', runner = null, imagesFn = null, imageGen = null, saveFile, banner = null, modeSwitch = null, appName = 'Clic & Crayon', header }) {
   const agency = mode === 'agence';
   const draftKey = `studio-site:brief:${mode}`;
   const [brief, setBrief] = useState(() => emptyBrief());

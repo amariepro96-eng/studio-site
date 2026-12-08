@@ -46,9 +46,9 @@ export async function pdfFacturX(f, theme = null) {
   // ---- Document ----
   const doc = await PDFDocument.create();
   doc.setTitle(`Facture ${f.numero || ''}`);
-  doc.setAuthor(v.nom || 'Studio Site');
-  doc.setProducer('Studio Site');
-  doc.setCreator('Studio Site — Factur-X');
+  doc.setAuthor(v.nom || 'Clic & Crayon');
+  doc.setProducer('Clic & Crayon');
+  doc.setCreator('Clic & Crayon — Factur-X');
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(Buffer.from(DEJAVU_REGULAR, 'base64'), { subset: true });
   const bold = await doc.embedFont(Buffer.from(DEJAVU_BOLD, 'base64'), { subset: true });

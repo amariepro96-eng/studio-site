@@ -21,7 +21,7 @@ export function StorageSetup() {
       <p>Les dossiers clients, les réponses et les photos sont enregistrés dans Vercel Blob. Il faut le créer une seule fois :</p>
       <ol>
         <li>
-          Sur <a href="https://vercel.com" target="_blank" rel="noopener noreferrer">vercel.com</a>, ouvrez le projet de Studio Site, puis <strong>Storage</strong> dans le menu de gauche.
+          Sur <a href="https://vercel.com" target="_blank" rel="noopener noreferrer">vercel.com</a>, ouvrez le projet de l’appli Clic & Crayon, puis <strong>Storage</strong> dans le menu de gauche.
         </li>
         <li>
           <strong>Create Storage</strong> › <strong>Blob</strong> › <strong>Continue</strong>. Accès <strong>Private</strong>, région Paris si elle est proposée, puis <strong>Create a new Blob store</strong>. Laissez cochés Production et Preview, sans toucher aux options avancées.

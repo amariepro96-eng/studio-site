@@ -1,4 +1,4 @@
-# Studio Site
+# Clic & Crayon
 
 Agent IA qui crée un site internet à partir d'un questionnaire et propose **10 modèles uniques**, rédigés pour l'activité du client.
 
@@ -56,7 +56,7 @@ Sans stockage, l'espace agence affiche la marche à suivre. En local (`npm run d
 | `GITHUB_PUBLISH_ORG` | Organisation GitHub des sites clients (défaut : `Station-Site`) | Non |
 | `VERCEL_PUBLISH_TOKEN` | Clé Vercel limitée à l'équipe Pro | Pour la mise en ligne automatique |
 | `VERCEL_TEAM_ID` | Identifiant de l'équipe Vercel, seulement si la clé en voit plusieurs | Non |
-| `OVH_APPLICATION_KEY`, `OVH_APPLICATION_SECRET`, `OVH_CONSUMER_KEY` | Clé API OVHcloud (droits GET, POST, PUT, DELETE sur `/domain/zone/*`) : Studio Site règle lui-même la zone DNS du client | Non (sinon, saisie à la main) |
+| `OVH_APPLICATION_KEY`, `OVH_APPLICATION_SECRET`, `OVH_CONSUMER_KEY` | Clé API OVHcloud (droits GET, POST, PUT, DELETE sur `/domain/zone/*`) : Clic & Crayon règle lui-même la zone DNS du client | Non (sinon, saisie à la main) |
 | `OVH_ENDPOINT` | Adresse de l'API OVHcloud (défaut : `https://eu.api.ovh.com/1.0`) | Non |
 | `BREVO_API_KEY` | Clé API Brevo : envoi des accès, des liens de connexion et des notifications de l'espace client | Non (sinon, messages à copier) |
 | `EMAIL_FROM` | Adresse d'expédition validée dans Brevo (ex. `contact@ton-domaine.fr`) | Avec Brevo |
@@ -75,7 +75,7 @@ Garde-fous : coupée tant qu'elle n'est pas activée dans **Réglages** ; mentio
 
 ### Google Drive
 
-Avec `DRIVE_WEBHOOK_URL` et `DRIVE_WEBHOOK_SECRET`, Studio Site range lui-même chaque dossier dans le Drive de l'agence, côté serveur et sans faire attendre personne : la ligne du tableau Suivi clients et la fiche brief (à la réception du questionnaire, puis à chaque génération si les réponses ont changé), les photos et le logo du client (`2-Photos et logo`), et le site en .zip (`3-Versions du site`) à chaque mise en ligne depuis le dossier, s'il a changé. Le bloc **Google Drive** du dossier montre ce qui est rangé, le lien du dossier, et renvoie ce qui manque après un échec. Rien ne part vers Drive depuis l'espace client. L'ancienne route publique `/api/drive` est fermée.
+Avec `DRIVE_WEBHOOK_URL` et `DRIVE_WEBHOOK_SECRET`, Clic & Crayon range lui-même chaque dossier dans le Drive de l'agence, côté serveur et sans faire attendre personne : la ligne du tableau Suivi clients et la fiche brief (à la réception du questionnaire, puis à chaque génération si les réponses ont changé), les photos et le logo du client (`2-Photos et logo`), et le site en .zip (`3-Versions du site`) à chaque mise en ligne depuis le dossier, s'il a changé. Le bloc **Google Drive** du dossier montre ce qui est rangé, le lien du dossier, et renvoie ce qui manque après un échec. Rien ne part vers Drive depuis l'espace client. L'ancienne route publique `/api/drive` est fermée.
 
 ### Espace client
 
@@ -88,15 +88,15 @@ Chaque site livré a son espace, ouvert depuis le dossier du client (bloc **Espa
 - **Garde-fous** : contrôles refaits côté serveur, photos vérifiées sur leur contenu réel (JPEG, PNG, WebP), fusion avec les changements faits entre-temps, historique des versions avec retour en arrière, 20 publications par jour au plus. Si la mise en ligne automatique est coupée ou que le dépôt GitHub a été modifié à la main, les changements restent enregistrés et partent avec « Publier une nouvelle version ».
 - **Demandes** : page en plus, nouveau style… le client écrit, l'agence répond par un devis (ou « inclus dans l'entretien »), le client l'accepte dans son espace (accord daté).
 
-Un site qui a un espace client se modifie depuis Studio Site (dossier ou vue agence), plus à la main dans GitHub : une modification faite directement dans le dépôt serait remplacée à la publication suivante.
+Un site qui a un espace client se modifie depuis Clic & Crayon (dossier ou vue agence), plus à la main dans GitHub : une modification faite directement dans le dépôt serait remplacée à la publication suivante.
 
 ### Porte de Jarvis (lecture, puis relances après accord)
 
-Jarvis, l'assistant personnel de l'agence, lit l'état de Studio Site par `GET /api/jarvis` avec l'en-tête `Authorization: Bearer <JARVIS_CLE>` : les dossiers clients (étape, ce qui est attendu et de qui, prochaine action, demandes des espaces clients), l'onglet Contrôle (état de chaque site, problèmes, journal) et les finances du mois. Il prévient l'agence sur son téléphone (questionnaire reçu, modèle choisi, site en panne…) et répond à la voix.
+Jarvis, l'assistant personnel de l'agence, lit l'état de Clic & Crayon par `GET /api/jarvis` avec l'en-tête `Authorization: Bearer <JARVIS_CLE>` : les dossiers clients (étape, ce qui est attendu et de qui, prochaine action, demandes des espaces clients), l'onglet Contrôle (état de chaque site, problèmes, journal) et les finances du mois. Il prévient l'agence sur son téléphone (questionnaire reçu, modèle choisi, site en panne…) et répond à la voix.
 
 Garde-fous : porte fermée tant que `JARVIS_CLE` (32 caractères au moins) n'est pas réglée dans Vercel ; lecture seule (toute autre méthode est refusée) ; jamais de coordonnées de client, de lien privé (questionnaire, propositions, espace client), de photo ni de clé dans la réponse ; essais et client de démo comptés à part ; au-delà de 10 essais ratés en une heure, l'adresse n'est plus écoutée. La clé ne donne accès qu'aux routes de Jarvis, jamais à l'espace agence. Les dossiers y sont désignés par une référence tirée de la clé, jamais par leur identifiant (qui sert de lien privé). Pour la changer : nouvelle valeur dans Vercel et dans Jarvis (`bash regler_studio.sh relier`), puis redéployer.
 
-**Relances (porte 1.1).** `POST /api/jarvis/relance` avec `{ ref, type, envoyer }` : `type` = `questionnaire` (questionnaire pas terminé), `choix` (propositions en attente du choix) ou `facture` (règlement en retard). Avec `envoyer: false`, Studio Site renvoie seulement l'aperçu (destinataire masqué, lien privé remplacé par « [lien privé du client] ») : Jarvis le lit à l'agence et n'envoie qu'après son oui. L'e-mail part par Brevo, au nom du studio, réponse vers l'e-mail de l'agence (Réglages). Garde-fous : seulement si l'étape du dossier s'y prête et si le client a une adresse e-mail ; une relance du même genre tous les deux jours au plus ; 20 envois par heure au plus. Chaque envoi est noté dans le dossier (« Dernière relance envoyée par Jarvis »).
+**Relances (porte 1.1).** `POST /api/jarvis/relance` avec `{ ref, type, envoyer }` : `type` = `questionnaire` (questionnaire pas terminé), `choix` (propositions en attente du choix) ou `facture` (règlement en retard). Avec `envoyer: false`, Clic & Crayon renvoie seulement l'aperçu (destinataire masqué, lien privé remplacé par « [lien privé du client] ») : Jarvis le lit à l'agence et n'envoie qu'après son oui. L'e-mail part par Brevo, au nom du studio, réponse vers l'e-mail de l'agence (Réglages). Garde-fous : seulement si l'étape du dossier s'y prête et si le client a une adresse e-mail ; une relance du même genre tous les deux jours au plus ; 20 envois par heure au plus. Chaque envoi est noté dans le dossier (« Dernière relance envoyée par Jarvis »).
 
 ### Agent d'inspiration
 
@@ -104,7 +104,7 @@ Quand un client envoie son questionnaire (ou quand l'agence remplit le brief), u
 
 1. **Trouver les sites** : le site actuel du client (s'il a déjà un domaine), les sites qu'il a cités dans « Des sites ou marques que vous aimez », les meilleures fiches de la bibliothèque pour le même métier, et 5 nouveaux sites remarquables du métier trouvés par Claude avec la recherche web (outil `web_search`, à autoriser dans la console Claude : Settings › Capabilities ; sinon propositions de mémoire, signalées dans le dossier). Annuaires, réseaux sociaux et plateformes sont écartés.
 2. **Visiter** chaque site avec un Chromium sans écran (`@sparticuz/chromium` + `playwright-core`) : haut de page et page entière sur ordinateur, page d'accueil sur téléphone, 2 pages intérieures (carte, prestations, réservation…), relevé du menu, des titres, des boutons, des couleurs, des polices et des indices de fonctionnalités. robots.txt est respecté, les bannières de cookies sont refusées, aucun formulaire n'est rempli, seules les adresses publiques sont ouvertes (chaque requête passe par un gardien : réseau privé, métadonnées cloud, ports inhabituels et WebSocket bloqués). Un navigateur neuf par site.
-3. **Analyser** les captures avec Claude (vision) : style, palette, typographies, mise en page, fonctionnalités (liste fermée), idées réutilisables, défauts, style Studio Site le plus proche, note d'intérêt.
+3. **Analyser** les captures avec Claude (vision) : style, palette, typographies, mise en page, fonctionnalités (liste fermée), idées réutilisables, défauts, style Clic & Crayon le plus proche, note d'intérêt.
 4. **Rédiger des pistes** pour ce client : styles conseillés, fonctionnalités utiles (« Déjà prévu » ou « À proposer »), idées de sections, ton, erreurs à éviter, identité de son site actuel à garder.
 
 Les pistes s'ajoutent aux consignes de la génération des 10 modèles (bloc `<inspiration>`, après le brief), avec la règle : des idées, jamais de copie, et le brief reste la seule source des faits. Les fiches et captures (privées, `inspiration/` dans le stockage) forment la bibliothèque de la page **Inspiration** ; une fiche de moins d'un an est reprise sans nouvelle visite pour le client suivant du même métier.
@@ -129,7 +129,7 @@ Google fait évoluer ses modèles d'image : si la génération renvoie « modèl
 npm install
 cp .env.example .env.local   # puis renseignez la clé
 npm run dev                  # http://localhost:3000 et http://localhost:3000/agence
-npm run build:demo           # construit dist/studio-site-demo.html (démo autonome)
+npm run build:demo           # construit dist/clic-et-crayon-demo.html (démo autonome)
 ```
 
 Agent d'inspiration en local : `npx playwright install chromium` une fois (ou `CHROMIUM_PATH` vers un Chromium installé). `INSPIRATION_CHROMIUM_SERVERLESS=1` utilise le Chromium compressé, comme sur Vercel.
@@ -197,5 +197,5 @@ Ajoutez un objet dans `src/engine/archetypes.js` (polices Google Fonts, 2 palett
 - La limite de générations est en mémoire : suffisante pour un test, à remplacer par une base (ex. Vercel KV) en production.
 - Les mentions légales sont remplies avec les infos du questionnaire ; ce qui manque reste entre crochets.
 - Sans Brevo, l'application n'envoie ni e-mail ni SMS : elle prépare les messages, que l'agence envoie elle-même. Avec Brevo, elle envoie les accès de l'espace client et ses notifications.
-- L'espace client s'ouvre sur l'adresse de Studio Site, pas sur le domaine du client.
+- L'espace client s'ouvre sur l'adresse de Clic & Crayon, pas sur le domaine du client.
 - Les images IA sont des illustrations d'ambiance : elles ne doivent pas présenter de faux produits, lieux ou personnes comme réels.

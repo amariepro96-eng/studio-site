@@ -280,9 +280,9 @@ function problemeAcces(f, s, { domaine, provisoireOk }) {
       id: 'adresse',
       titre: 'Adresse du site impossible à vérifier',
       resume: s.code === 'redirections' ? 'Le site renvoie vers lui-même en boucle.' : 'L’adresse enregistrée dans le dossier n’est pas une adresse publique.',
-      quoi: s.code === 'redirections' ? 'La page d’accueil redirige sans fin vers une autre adresse : les navigateurs abandonnent.' : 'Studio Site ne vérifie que des adresses publiques (https://…).',
+      quoi: s.code === 'redirections' ? 'La page d’accueil redirige sans fin vers une autre adresse : les navigateurs abandonnent.' : 'Clic & Crayon ne vérifie que des adresses publiques (https://…).',
       pourquoi: s.code === 'redirections' ? ['Redirection mal réglée dans Vercel › Settings › Domains (le domaine et www renvoient l’un vers l’autre).'] : ['Adresse mal saisie dans le dossier.'],
-      consequence: s.code === 'redirections' ? 'Les visiteurs voient « Trop de redirections ».' : 'Studio Site ne peut pas surveiller ce site.',
+      consequence: s.code === 'redirections' ? 'Les visiteurs voient « Trop de redirections ».' : 'Clic & Crayon ne peut pas surveiller ce site.',
       etapes: s.code === 'redirections' ? ['Dans Vercel › projet du site › Settings › Domains : le domaine principal ne doit pas rediriger, seul www redirige vers lui.'] : ['Corrige l’adresse du site dans le dossier.'],
     };
   return {
@@ -341,7 +341,7 @@ async function ficheSite(rec, { jour, teamId, vercelBranche, force }) {
   if (!enLigne) return { ...f, etat: 'prepa' };
 
   const problemes = [];
-  // Vercel : dernière mise en ligne et domaine (si le site est publié par Studio Site)
+  // Vercel : dernière mise en ligne et domaine (si le site est publié par Clic & Crayon)
   const [dep, dom] = vercelBranche && pub?.projectId ? await Promise.all([etatVercel(pub, teamId, force), pub.domain ? etatDomaine(pub, teamId, force) : null]) : [null, null];
   // Le site lui-même
   const s = await sonde(url, force);
@@ -371,9 +371,9 @@ async function ficheSite(rec, { jour, teamId, vercelBranche, force }) {
       titre: 'Le projet Vercel du site n’existe plus',
       resume: 'Vercel ne trouve plus le projet qui héberge ce site.',
       quoi: 'Le projet Vercel enregistré dans le dossier a été supprimé ou déplacé dans une autre équipe.',
-      pourquoi: ['Suppression ou transfert du projet dans Vercel.', 'Clé Vercel de Studio Site créée pour une autre équipe.'],
+      pourquoi: ['Suppression ou transfert du projet dans Vercel.', 'Clé Vercel de Clic & Crayon créée pour une autre équipe.'],
       consequence: s.ok ? 'Le site s’affiche encore, mais plus aucune mise à jour ne peut partir.' : 'Le site est hors ligne.',
-      etapes: ['Dans Vercel, vérifie que le projet du site existe dans ton équipe Pro.', 'S’il a disparu : dossier › Mise en ligne, relance les étapes. Studio Site recrée le projet relié au dépôt GitHub.'],
+      etapes: ['Dans Vercel, vérifie que le projet du site existe dans ton équipe Pro.', 'S’il a disparu : dossier › Mise en ligne, relance les étapes. Clic & Crayon recrée le projet relié au dépôt GitHub.'],
       actions: [dossier(f.id), { label: 'Ouvrir Vercel', href: 'https://vercel.com/dashboard', externe: true }],
     });
   else if (dep && ['ERROR', 'CANCELED', 'BLOCKED'].includes(dep.etat))
@@ -509,14 +509,14 @@ async function calculer(force) {
   let teamId = '';
   let vercelBranche = false;
   if (avecVercel && !env.vercelToken)
-    alerte = { niveau: 'attention', titre: 'Statuts Vercel indisponibles', texte: 'La clé VERCEL_PUBLISH_TOKEN est absente : Studio Site vérifie que les sites répondent, mais ne voit plus les mises en ligne ni les domaines.' };
+    alerte = { niveau: 'attention', titre: 'Statuts Vercel indisponibles', texte: 'La clé VERCEL_PUBLISH_TOKEN est absente : Clic & Crayon vérifie que les sites répondent, mais ne voit plus les mises en ligne ni les domaines.' };
   else if (avecVercel) {
     try {
       teamId = await avecDelai(equipe(), 8000, '');
       vercelBranche = Boolean(teamId);
       if (!teamId) alerte = { niveau: 'attention', titre: 'Vercel ne répond pas', texte: 'Les statuts de mise en ligne seront mis à jour à la prochaine vérification.' };
     } catch (e) {
-      alerte = { niveau: 'panne', titre: 'Studio Site ne peut plus lire Vercel', texte: `${e?.message || 'Clé Vercel refusée.'} Tant que ce n’est pas réglé, les mises en ligne et les publications des espaces clients échouent aussi (document 13).` };
+      alerte = { niveau: 'panne', titre: 'Clic & Crayon ne peut plus lire Vercel', texte: `${e?.message || 'Clé Vercel refusée.'} Tant que ce n’est pas réglé, les mises en ligne et les publications des espaces clients échouent aussi (document 13).` };
     }
   }
 

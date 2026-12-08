@@ -386,7 +386,7 @@ export async function etapeFichiers(rec, { remplacer = false } = {}) {
   if (!current.ok) throw ghFail(current, 'lecture de la version en ligne');
   if (current.data?.tree?.sha === tree.data.sha) return { patch: {}, inchange: true, manques };
   const version = (pub.version || 0) + 1;
-  const commit = await gh(`/repos/${pub.repo}/git/commits`, { method: 'POST', body: { message: `Site v${version} publié depuis Studio Site`, tree: tree.data.sha, parents: [head] } });
+  const commit = await gh(`/repos/${pub.repo}/git/commits`, { method: 'POST', body: { message: `Site v${version} publié depuis Clic & Crayon`, tree: tree.data.sha, parents: [head] } });
   if (!commit.ok) throw ghFail(commit, 'enregistrement de la version');
   const ref = await gh(`/repos/${pub.repo}/git/refs/heads/${encodeURIComponent(branch)}`, { method: 'PATCH', body: { sha: commit.data.sha, force: false } });
   if (ref.status === 422) throw new StoreError('Le dépôt a changé pendant la publication. Réessaie.', 'github_race', 409);

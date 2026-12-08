@@ -33,7 +33,7 @@ const result = await build({
 const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const css = fs.readFileSync(path.join(root, 'src/ui/styles.css'), 'utf8');
 
-const html = `<title>Studio Site</title>
+const html = `<title>Clic &amp; Crayon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
@@ -45,7 +45,7 @@ const html = `<title>Studio Site</title>
 <script>${js}</script>
 `;
 
-const out = path.join(root, 'dist', 'studio-site-demo.html');
+const out = path.join(root, 'dist', 'clic-et-crayon-demo.html');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
 console.log('Démo construite :', out, Math.round(html.length / 1024) + ' Ko');

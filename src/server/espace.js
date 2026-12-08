@@ -275,7 +275,7 @@ export function vueEspace(rec, { role, appareil = null, settings }) {
     publicationsDuJour: publicationsDuJour(e),
     limite: LIMITE_JOUR,
     pagesPossibles: [...PAGES.filter((p) => !pagesSite.has(p.id)).map((p) => ({ id: p.id, label: p.label })), { id: 'galerie', label: 'Galerie photos' }, { id: 'reservation', label: 'Prise de rendez-vous' }, { id: 'autre', label: 'Une autre page' }],
-    studio: { studioName: settings?.studioName || 'Studio Site', ownerName: owner, email: settings?.email || '', phone: settings?.phone || '' },
+    studio: { studioName: settings?.studioName || 'Clic & Crayon', ownerName: owner, email: settings?.email || '', phone: settings?.phone || '' },
     mail: mailPret(),
   };
 }
