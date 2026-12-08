@@ -55,7 +55,7 @@ export function mailPanne(nouvelles, { studio, owner, lien }) {
   const sujet = noms.length > 1 ? `${noms.length} sites en panne : ${noms.join(', ')}` : `Site en panne : ${noms[0]}`;
   const texte = [
     `Bonjour ${owner},`,
-    noms.length > 1 ? `Studio Site a détecté un problème sur ${noms.length} sites de tes clients.` : `Studio Site a détecté un problème sur le site de ${noms[0]}.`,
+    noms.length > 1 ? `Clic & Crayon a détecté un problème sur ${noms.length} sites de tes clients.` : `Clic & Crayon a détecté un problème sur le site de ${noms[0]}.`,
     ...nouvelles.map(({ site, probleme }) => blocProbleme(site, probleme)),
     `Ouvre l’onglet Contrôle pour voir les détails et revérifier :\n${lien}`,
     'Tu recevras un autre e-mail dès que ce sera réglé.',
@@ -130,7 +130,7 @@ export async function verificationAutomatique({ origine = '', maintenant = Date.
   // (alertes coupées entre-temps : les pannes réglées sont simplement retirées, sans e-mail)
 
   // 4. Envoyer
-  const ctx = { studio: settings.studioName || 'Studio Site', owner: settings.ownerName || '', lien: `${adresseAppli(origine)}/controle`, maintenant };
+  const ctx = { studio: settings.studioName || 'Clic & Crayon', owner: settings.ownerName || '', lien: `${adresseAppli(origine)}/controle`, maintenant };
   const erreurs = [];
   for (const [liste, faire] of [
     [nouvelles, mailPanne],
@@ -167,14 +167,14 @@ export async function mailDeTest(origine = '') {
   const der = pil.auto?.derniereLe;
   await envoyerMail({
     to: settings.email,
-    subject: `${settings.studioName || 'Studio Site'} : e-mail de test des alertes`,
+    subject: `${settings.studioName || 'Clic & Crayon'} : e-mail de test des alertes`,
     text: [
       `Bonjour ${settings.ownerName || ''},`,
-      'Ceci est un e-mail de test : les alertes de Studio Site arrivent bien jusqu’à toi.',
+      'Ceci est un e-mail de test : les alertes de Clic & Crayon arrivent bien jusqu’à toi.',
       `Quand un site de tes clients tombe en panne, tu reçois un e-mail comme celui-ci en moins de 10 minutes, même si l’appli est fermée, puis un autre quand c’est réglé.`,
       der ? `Dernière vérification automatique : ${jourHeure(der)}.` : 'La surveillance automatique démarre dans les 5 minutes qui suivent la mise en ligne de cette version.',
       `Contrôle : ${lien}`,
-      settings.studioName || 'Studio Site',
+      settings.studioName || 'Clic & Crayon',
     ].join('\n\n'),
     fromName: settings.studioName,
   });

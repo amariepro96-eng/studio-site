@@ -1,12 +1,13 @@
 import { ClientShell } from '../src/ui/Chrome.jsx';
 import { getSettings } from '../src/server/store.js';
+import { NOM_APPLI } from '../src/engine/marque.js';
 
 export const dynamic = 'force-dynamic';
 
 // Accueil : vitrine pour les visiteurs et les clients. L'agence ouvre son appli par /agence
 // (ou par l'icône installée) : aucun lien vers elle ici.
 export default async function Home() {
-  let s = { studioName: process.env.NEXT_PUBLIC_APP_NAME || 'Studio Site', ownerName: '', email: '', phone: '' };
+  let s = { studioName: NOM_APPLI, ownerName: '', email: '', phone: '' };
   try {
     s = await getSettings();
   } catch {}

@@ -343,7 +343,7 @@ function DomaineTest({ pub, domainesTest, call, onRecord }) {
           {busy ? 'Branchement…' : 'Utiliser ce domaine'}
         </button>
       </div>
-      <p className="muted small">Un de tes domaines de test, chez OVHcloud. S’il est relié à un autre essai, Studio Site le lui reprend, le relie à cet essai (avec et sans www) et règle la zone DNS si la clé OVHcloud est branchée.</p>
+      <p className="muted small">Un de tes domaines de test, chez OVHcloud. S’il est relié à un autre essai, Clic & Crayon le lui reprend, le relie à cet essai (avec et sans www) et règle la zone DNS si la clé OVHcloud est branchée.</p>
       {info && <p className="side-note">{info}</p>}
       {err && (
         <p className="q-error" role="alert">
@@ -397,7 +397,7 @@ function Domaine({ pub, initial, ovh, essai, domainesTest = [], call, onRecord }
     }
   }
 
-  // Domaine en attente : Studio Site lit tout de suite la zone OVHcloud et propose le réglage
+  // Domaine en attente : Clic & Crayon lit tout de suite la zone OVHcloud et propose le réglage
   useEffect(() => {
     if (pub.domain && ovhPret && !pub.domainOk) preparer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -453,7 +453,7 @@ function Domaine({ pub, initial, ovh, essai, domainesTest = [], call, onRecord }
       </h4>
       {!pub.domainOk &&
         (ovhPret ? (
-          <p className="muted small">Studio Site peut les saisir lui-même dans la zone DNS OVHcloud du client : vois le réglage proposé ci-dessous.</p>
+          <p className="muted small">Clic & Crayon peut les saisir lui-même dans la zone DNS OVHcloud du client : vois le réglage proposé ci-dessous.</p>
         ) : (
           <p className="muted small">À saisir dans la zone DNS OVHcloud du client (document 14, §D). Ne touche pas aux lignes MX, TXT et NS déjà présentes.</p>
         ))}
@@ -522,7 +522,7 @@ function Domaine({ pub, initial, ovh, essai, domainesTest = [], call, onRecord }
           )}
         </div>
       ) : (
-        !pub.domainOk && <p className="muted small">Pour que Studio Site règle lui-même la zone DNS OVHcloud, ajoute sa clé API dans Vercel (document 14, §F).</p>
+        !pub.domainOk && <p className="muted small">Pour que Clic & Crayon règle lui-même la zone DNS OVHcloud, ajoute sa clé API dans Vercel (document 14, §F).</p>
       )}
       {/* Essai : changer de domaine de test (ex. passer de beta-test.fr à beta-test.info) */}
       {essai && <DomaineTest pub={pub} domainesTest={domainesTest} call={call} onRecord={onRecord} />}

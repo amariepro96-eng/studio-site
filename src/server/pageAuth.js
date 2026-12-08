@@ -3,13 +3,14 @@ import { cookies } from 'next/headers';
 import { config } from './config.js';
 import { getSettings } from './store.js';
 import { sessionValide } from './securite.js';
+import { NOM_APPLI } from '../engine/marque.js';
 
 export async function agencyAccess() {
   const { agencyPassword } = config();
   // En ligne sans mot de passe : fermé (la page de connexion explique quoi faire)
   const store = await cookies();
   const allowed = await sessionValide(store.get('agence')?.value);
-  let studioName = process.env.NEXT_PUBLIC_APP_NAME || 'Studio Site';
+  let studioName = NOM_APPLI;
   let ownerName = '';
   if (allowed) {
     try {

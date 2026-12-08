@@ -5,6 +5,7 @@ import { AgencyBar } from './Chrome.jsx';
 import BacASable from './agency/BacASable.jsx';
 import { apiRunner, apiImages } from '../ai/generate.js';
 import { apiImageGen } from '../ai/images.js';
+import { NOM_APPLI } from '../engine/marque.js';
 
 function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -18,7 +19,7 @@ function saveBlob(blob, filename) {
   return true;
 }
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'Studio Site';
+const APP_NAME = NOM_APPLI;
 
 export default function NextShell({ mode, studioName }) {
   const [status, setStatus] = useState(null);

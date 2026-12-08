@@ -1,4 +1,4 @@
-// Zone DNS chez OVHcloud : Studio Site règle lui-même les entrées qui relient le domaine
+// Zone DNS chez OVHcloud : Clic & Crayon règle lui-même les entrées qui relient le domaine
 // d'un client à son projet Vercel, après ton clic dans le dossier.
 //
 // Il ne touche qu'à :

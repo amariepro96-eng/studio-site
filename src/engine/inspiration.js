@@ -41,7 +41,7 @@ export const FONCTIONNALITES = [
 export const IDS_FONCTIONNALITES = FONCTIONNALITES.map((f) => f.id);
 export const labelFonctionnalite = (id) => FONCTIONNALITES.find((f) => f.id === id)?.label || id;
 
-// Fonctionnalités que Studio Site sait déjà mettre sur un site (case du questionnaire correspondante)
+// Fonctionnalités que Clic & Crayon sait déjà mettre sur un site (case du questionnaire correspondante)
 export const DANS_LE_BRIEF = {
   reservation_en_ligne: (b) => (b.features || []).includes('reservation') || b.goal === 'reservation',
   devis: (b) => (b.features || []).includes('devis'),

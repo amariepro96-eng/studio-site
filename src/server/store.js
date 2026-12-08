@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { nettoyerCharges, totalCharges, majHistoFraisFixes, moisDe, aujourdhuiParis } from '../engine/finances.js';
+import { NOM_APPLI, nomAgence } from '../engine/marque.js';
 
 export class StoreError extends Error {
   constructor(message, code, status = 500) {
@@ -285,7 +286,7 @@ export function updatePilotage(fn) {
 export const DEFAULT_HOSTING = 'Vercel Inc., 340 S Lemon Ave #4133, Walnut, CA 91789, États-Unis — vercel.com';
 
 export const DEFAULT_SETTINGS = {
-  studioName: process.env.NEXT_PUBLIC_APP_NAME || 'Studio Site',
+  studioName: NOM_APPLI,
   ownerName: 'Alexandre',
   email: '',
   phone: '',
@@ -305,7 +306,10 @@ export const DEFAULT_SETTINGS = {
 export async function getSettings() {
   if (storageMode() === 'none') return { ...DEFAULT_SETTINGS };
   const cur = await readJson('settings.json').catch(() => null);
-  return { ...DEFAULT_SETTINGS, ...(cur?.data || {}) };
+  const s = { ...DEFAULT_SETTINGS, ...(cur?.data || {}) };
+  // Un ancien nom resté dans les réglages enregistrés est remplacé par le nouveau
+  s.studioName = nomAgence(s.studioName);
+  return s;
 }
 
 export async function saveSettings(input) {
@@ -321,7 +325,7 @@ export async function saveSettings(input) {
     s.charges = nettoyerCharges(input.charges);
     s.fraisFixesHisto = majHistoFraisFixes(s.fraisFixesHisto, avant, totalCharges(s.charges), moisDe(aujourdhuiParis()));
   }
-  if (!s.studioName) s.studioName = DEFAULT_SETTINGS.studioName;
+  s.studioName = nomAgence(s.studioName);
   if (!s.ownerName) s.ownerName = DEFAULT_SETTINGS.ownerName;
   await writeRaw('settings.json', JSON.stringify(s), { contentType: 'application/json' });
   return s;

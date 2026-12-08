@@ -4,6 +4,7 @@
 //   EMAIL_FROM       adresse d'expédition validée dans Brevo (ex. contact@ton-domaine.fr)
 //   EMAIL_FROM_NAME  nom affiché comme expéditeur (par défaut : le nom du studio dans Réglages)
 import { StoreError } from './store.js';
+import { nomAgence } from '../engine/marque.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const emailValide = (s) => EMAIL_RE.test(String(s || '').trim());
@@ -47,7 +48,8 @@ export async function envoyerMail({ to, toName = '', subject, text, replyTo = ''
   if (!mailPret()) throw new StoreError('Envoi d’e-mails pas branché : ajoute BREVO_API_KEY et EMAIL_FROM dans Vercel.', 'mail_off', 503);
   if (!emailValide(to)) throw new StoreError('Adresse e-mail du destinataire invalide.', 'bad_email', 400);
   const body = {
-    sender: { email: e.from, name: String(fromName || e.fromName || 'Studio Site').slice(0, 70) },
+    // Sans nom précis : celui de Vercel (EMAIL_FROM_NAME), sauf si c'est encore l'ancien nom de l'agence
+    sender: { email: e.from, name: String(fromName || nomAgence(e.fromName)).slice(0, 70) },
     to: [{ email: String(to).trim(), ...(toName ? { name: String(toName).slice(0, 70) } : {}) }],
     subject: String(subject).slice(0, 200),
     textContent: String(text),

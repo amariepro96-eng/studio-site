@@ -76,7 +76,7 @@ export function Apparence({ etat, maj, lecture, agence, couleurs = agence, model
       {agence && <p className="ap-agence">Mode agence : tous les styles, couleurs sur mesure et tailles libres. Le client, lui, ne voit que les choix de son style.</p>}
 
       {couleurs && (
-      <Section id="ap-couleurs" titre="Couleurs" intro={agence ? 'Les couleurs de tous les styles. Le texte et les boutons restent lisibles : Studio Site ajuste leur contraste tout seul.' : `Les jeux de couleurs du style « ${nomStyle(style)} ». Le texte et les boutons restent toujours lisibles.`}>
+      <Section id="ap-couleurs" titre="Couleurs" intro={agence ? 'Les couleurs de tous les styles. Le texte et les boutons restent lisibles : Clic & Crayon ajuste leur contraste tout seul.' : `Les jeux de couleurs du style « ${nomStyle(style)} ». Le texte et les boutons restent toujours lisibles.`}>
         <div className="ap-grille" role="radiogroup" aria-label="Jeu de couleurs">
           <button type="button" role="radio" aria-checked={!ap.palette} className={!ap.palette ? 'on' : ''} disabled={lecture} onClick={() => regler('palette', '')}>
             <Pastilles p={paletteModele} />

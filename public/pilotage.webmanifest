@@ -1,6 +1,6 @@
 {
-  "name": "Studio Site",
-  "short_name": "Studio Site",
+  "name": "Clic & Crayon",
+  "short_name": "Clic & Crayon",
   "description": "L'appli de gestion de l'agence : clients, sites en ligne, finances, devis et factures.",
   "id": "/pilotage",
   "start_url": "/accueil",

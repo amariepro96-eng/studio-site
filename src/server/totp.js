@@ -72,8 +72,8 @@ export function verifierCode(secret, code, { dernierPas = 0, maintenant = Date.n
 }
 
 // Adresse lue par l'appli d'authentification (QR code ou lien sur le téléphone)
-export function lienAppli(secret, { emetteur = 'Studio Site', compte = 'Espace agence' } = {}) {
-  const e = emetteur.replace(/:/g, ' ').trim() || 'Studio Site';
+export function lienAppli(secret, { emetteur = 'Clic & Crayon', compte = 'Espace agence' } = {}) {
+  const e = emetteur.replace(/:/g, ' ').trim() || 'Clic & Crayon';
   const label = encodeURIComponent(`${e}:${compte}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(e)}&algorithm=SHA1&digits=6&period=30`;
 }

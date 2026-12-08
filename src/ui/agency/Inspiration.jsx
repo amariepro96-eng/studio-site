@@ -159,7 +159,7 @@ function Fiche({ id, usage = 0, onFermer, onRetire }) {
               )}
               {a.styleProche && (
                 <p className="small">
-                  <strong>Style proche dans Studio Site :</strong> {nomArchetype(a.styleProche)}
+                  <strong>Style proche dans Clic & Crayon :</strong> {nomArchetype(a.styleProche)}
                 </p>
               )}
               {TRAME_MAP[a.trameProche] && (
@@ -266,7 +266,7 @@ function Catalogue({ sites, onFonction, onOuvrir }) {
       <section>
         <h2>Fonctionnalités repérées</h2>
         <p className="muted small">
-          Sur {total} site{total > 1 ? 's' : ''}. « Studio Site le fait » : déjà proposé dans le questionnaire. Les autres sont des idées à proposer en option.
+          Sur {total} site{total > 1 ? 's' : ''}. « Clic & Crayon le fait » : déjà proposé dans le questionnaire. Les autres sont des idées à proposer en option.
         </p>
         <ul className="insp-compteurs">
           {comptes.map((f) => (
@@ -274,7 +274,7 @@ function Catalogue({ sites, onFonction, onOuvrir }) {
               <button type="button" onClick={() => onFonction(f.id)}>
                 <span className="insp-compteur-nom">
                   {f.label}
-                  {DANS_LE_BRIEF[f.id] && <span className="tag ok">Studio Site le fait</span>}
+                  {DANS_LE_BRIEF[f.id] && <span className="tag ok">Clic & Crayon le fait</span>}
                 </span>
                 <span className="insp-compteur-barre" aria-hidden="true">
                   <span style={{ width: `${Math.max(4, Math.round((f.n / total) * 100))}%` }} />

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrandMark } from './Chrome.jsx';
 import { copyText } from './api.js';
+import { NOM_APPLI } from '../engine/marque.js';
 
 async function appel(body) {
   try {
@@ -165,7 +166,7 @@ export default function AgencyLogin() {
       <main className="login">
         <span className="brand">
           <BrandMark />
-          {process.env.NEXT_PUBLIC_APP_NAME || 'Studio Site'}
+          {NOM_APPLI}
         </span>
 
         {etape === 'secours' && codes && (
@@ -204,7 +205,7 @@ export default function AgencyLogin() {
               <>
                 <p className="login-step">Étape 2 sur 2</p>
                 <h1>{modeSecours ? 'Code de secours' : 'Code de vérification'}</h1>
-                <p className="muted">{modeSecours ? 'Saisissez un de vos codes de secours (10 caractères). Il ne servira qu’une fois.' : 'Ouvrez Google Authenticator sur votre téléphone et saisissez le code à 6 chiffres affiché pour Studio Site.'}</p>
+                <p className="muted">{modeSecours ? 'Saisissez un de vos codes de secours (10 caractères). Il ne servira qu’une fois.' : 'Ouvrez Google Authenticator sur votre téléphone et saisissez le code à 6 chiffres affiché pour Clic & Crayon (ligne « Espace agence »).'}</p>
                 <div className="q-field">
                   <label className="q-label" htmlFor="code">
                     {modeSecours ? 'Code de secours' : 'Code à 6 chiffres'}

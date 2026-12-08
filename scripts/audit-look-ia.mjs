@@ -1,7 +1,7 @@
 // Contrôle « look IA » des 48 versions de modèles (12 styles × 4 versions).
 // Rend chaque version pour les clients d'exemple, l'ouvre dans un vrai Chromium et relève les
 // tics des sites fabriqués par IA (d'après les règles de Hallmark et d'Impeccable, adaptées à
-// Studio Site). Lecture seule : rien n'est modifié.
+// Clic & Crayon). Lecture seule : rien n'est modifié.
 //
 //   node scripts/audit-look-ia.mjs                 rapport texte
 //   node scripts/audit-look-ia.mjs --json r.json   rapport détaillé en JSON
