@@ -12,6 +12,7 @@ import { mix, onColor, ensureContrast, isHex, luminance, alpha } from './color.j
 import { aujourdhui, jourValide, decaler, jourTexte, fenetreAnnonce, dansFenetre, texteAnnonce, iconeDe, iconeSvg, feteParId, motifUrl } from './espace.js';
 import { balisesSeo } from './seo.js';
 import { appliquerReglages, paletteDuFond } from './reglages.js';
+import { apparenceDuSite, habiller, reglagesDe, BORNES_AGENCE } from './apparence.js';
 import { accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsDePage } from './edition.js';
 
 const SERIF_FONTS = ['Fraunces', 'Cormorant Garamond', 'Young Serif', 'Lora', 'Alfa Slab One', 'Marcellus', 'Shippori Mincho', 'Playfair Display', 'Source Serif 4', 'Instrument Serif', 'Libre Caslon Display', 'Libre Caslon Text', 'Bodoni Moda', 'Cinzel', 'DM Serif Display', 'Alegreya', 'Zilla Slab', 'Gilda Display', 'EB Garamond', 'Libre Baskerville', 'Abril Fatface', 'Limelight', 'Prata', 'Italiana'];
@@ -30,8 +31,12 @@ export function resolveModel(model) {
   const baseComp = COMPOSITIONS[baseArch.id] || COMPOSITIONS.epure;
   // Déclinaison (versions 2 à 4) : polices, palettes, formes et compositions propres
   const flavor = model.flavor ? flavorOf(baseArch.id, model.flavor) : null;
-  // Réglages choisis par l'IA pour ce client (taille des titres et du texte, espaces, boutons), bornés
-  const arch = appliquerReglages(flavor ? applyFlavor(baseArch, flavor) : baseArch, model.reglages);
+  // Apparence réglée dans l'espace du site (polices, couleurs, coins), puis réglages : ceux de
+  // l'apparence passent avant ceux choisis par l'IA pour ce client (déjà bornés à leur contrôle)
+  const apparence = model.apparence || null;
+  const reglagesAp = reglagesDe(apparence);
+  const habillee = habiller(flavor ? applyFlavor(baseArch, flavor) : baseArch, apparence);
+  const arch = reglagesAp ? appliquerReglages(habillee, { ...(model.reglages || {}), ...reglagesAp }, BORNES_AGENCE) : appliquerReglages(habillee, model.reglages);
   const comp = flavor ? applyFlavorComp(baseComp, flavor) : baseComp;
   const seed = Number(model.seed) || 0;
   const rand = rng(seed * 131 + arch.id.length * 7 + 3);
@@ -58,7 +63,7 @@ export function resolveModel(model) {
   variants.sections = tokens.map((x) => x.name + (x.v ? ':' + x.v : '')).join(',');
   const offerTok = tokens.find((x) => x.name === 'offer');
   const offerVariant = offerTok?.v || variants.services;
-  const paletteIndex = Number.isInteger(model.paletteIndex) ? model.paletteIndex : paletteDuFond(arch, model.reglages) ?? seed % arch.palettes.length;
+  const paletteIndex = apparence?.palette ? 0 : Number.isInteger(model.paletteIndex) ? model.paletteIndex : paletteDuFond(arch, model.reglages) ?? seed % arch.palettes.length;
   return { ...model, seed, arch, comp, flavor, variants, tokens, offerVariant, paletteIndex, mise };
 }
 
@@ -179,9 +184,10 @@ function servicesIllustres(m, brief, content, page) {
 }
 
 function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, editeur }) {
-  const m = resolveModel(model);
+  const apparence = apparenceDuSite(content);
+  const m = resolveModel(apparence ? { ...model, apparence } : model);
   const arch = m.arch;
-  const t = computeTheme(arch, m.paletteIndex, brief.color);
+  const t = computeTheme(arch, m.paletteIndex, apparence?.couleur || brief.color);
   const pages = sitePages(brief, content);
   const has = (slug) => pages.some((p) => p.slug === slug);
   const link = (slug) => (mode === 'export' ? `href="${slug}.html"` : `href="#${slug}" data-page="${slug}"`);

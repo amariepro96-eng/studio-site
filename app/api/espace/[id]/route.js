@@ -182,7 +182,7 @@ export const POST = route(async (req, { id }) => {
       if (!proposer && publicationsDuJour(e0) >= LIMITE_JOUR) return limite();
       let res = null;
       const rec2 = await updateClient(id, (r) => {
-        res = preparerEtat(r, { etat: body.etat, base: body.base, sansEditeur: role === 'client' && !e0.editeur });
+        res = preparerEtat(r, { etat: body.etat, base: body.base, sansEditeur: role === 'client' && !e0.editeur, role });
         if (Object.keys(res.erreurs).length || !res.changements.length) return null;
         if (proposer) {
           const e = espaceDe(r);

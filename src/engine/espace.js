@@ -9,9 +9,11 @@
 //   annonces datées (fermeture exceptionnelle, fête, information)
 //   photos (remplacer, ajouter, retirer)
 //   textes du site, sections de la page d'accueil, photos imposées (éditeur « Mise en page et textes »)
+//   apparence : couleurs, polices, boutons, coins, tailles (onglet « Apparence », apparence.js)
 // Le client ne touche jamais au HTML : le site est entièrement reconstruit par le moteur,
 // avec les mêmes blocs que le modèle qu'il a choisi.
 import { formatPrice, priceNumber } from './util.js';
+import { nettoyerApparence, resumeApparence } from './apparence.js';
 import { TEXTES, LISTES, nettoyerEdition, signatureModele, memesSections, accueilLie, clePage, nomModule, sectionsUtiles } from './edition.js';
 
 // ---------- Dates (jour seul, heure de Paris) ----------
@@ -332,6 +334,7 @@ export function editable({ brief, content, aiImages, model = null, sections = nu
     textes: Object.fromEntries(Object.entries(TEXTES).map(([k, d]) => [k, texteDuDossier(k, d, b, c, model)])),
     listes: Object.fromEntries(Object.entries(LISTES).map(([k, d]) => [k, listeDuDossier(k, d, c)])),
     edition: { accueil, photos },
+    apparence: nettoyerApparence(c.edition?.apparence) || {},
   };
 }
 
@@ -410,6 +413,7 @@ export function appliquer({ brief, content, aiImages, model = null, sections = n
   }
   c.annonces = e.annonces.map((a) => ({ id: a.id, type: a.type, ...(a.type === 'fete' ? { fete: a.fete, annuel: a.annuel !== false } : {}), message: a.message, du: a.du, au: a.au }));
   c = appliquerEditeur(c, b, { content, model, sections }, e);
+  c = appliquerApparence(c, content, e);
   const paires = remplacements(brief, e);
   if (paires.length) c = remplacerPartout(c, paires);
   const ia = e.ia.map((p) => ({ id: p.id, ext: p.ext, alt: p.alt || '', ...(p.reel ? { reel: true } : {}) }));
@@ -471,6 +475,19 @@ function appliquerEditeur(c, b, { content, model, sections }, e) {
     else delete c.edition;
   }
   return c;
+}
+
+// Apparence (onglet « Apparence ») : rangée dans content.edition.apparence. Absente d'un état venu
+// d'une ancienne version de l'espace : le site garde la sienne.
+function appliquerApparence(c, content, e) {
+  const ap = e.apparence && typeof e.apparence === 'object' ? nettoyerApparence(e.apparence) : nettoyerApparence(content?.edition?.apparence);
+  const ed = { ...(c.edition || {}) };
+  if (ap) ed.apparence = ap;
+  else delete ed.apparence;
+  const out = { ...c };
+  if (Object.keys(ed).length) out.edition = ed;
+  else delete out.edition;
+  return out;
 }
 
 // ---------- Contrôles (les mêmes côté navigateur et côté serveur) ----------
@@ -618,6 +635,7 @@ export function nettoyer(brut, { jour = aujourdhui(), idsImages = null, boutique
     const ed = nettoyerEdition(e.edition, { boutique });
     out.edition = { accueil: ed.accueil, photos: ed.photos };
   }
+  if (e.apparence && typeof e.apparence === 'object') out.apparence = nettoyerApparence(e.apparence) || {};
   return { etat: out, erreurs };
 }
 
@@ -741,6 +759,7 @@ export function resume(avant, apres) {
   }).length;
   if (legendes) out.push(legendes > 1 ? `${legendes} descriptions de photos modifiées` : 'Description d’une photo modifiée');
   out.push(...resumeEditeur(avant, apres));
+  if (avant.apparence && apres.apparence) out.push(...resumeApparence(avant.apparence, apres.apparence));
   return out;
 }
 

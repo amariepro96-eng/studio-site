@@ -21,6 +21,7 @@ import { mailPret, envoyerMail, emailValide } from './mail.js';
 import { editable, nettoyer, appliquer, fusion3, resume, assurerIds, aujourdhui, peutModifier, gestionValide, LIMITE_JOUR, memeEtat, RAISONS_ATTENTE } from '../engine/espace.js';
 import { servicesLabel, resolveModel } from '../engine/render.js';
 import { sectionsDeJetons } from '../engine/edition.js';
+import { restreindreClient, styleDuModele } from '../engine/apparence.js';
 import { PAGES } from '../engine/questions.js';
 import { heriterInfos } from './photosIa.js';
 import { infosPubliques } from './public.js';
@@ -290,15 +291,17 @@ export function imagesConnues(rec) {
 export const etatActuel = (rec) => nettoyer(editable(dossierDe(rec)), { boutique: rec.brief?.siteType === 'boutique', jour: '2000-01-01' }).etat;
 
 // Fusionne les changements reçus avec l'état actuel du dossier, puis contrôle le résultat
-export function preparerEtat(rec, { etat, base, sansEditeur = false }) {
+// role : « client » ne peut changer l'apparence que dans les limites de son style (apparence.js)
+export function preparerEtat(rec, { etat, base, sansEditeur = false, role = 'agence' }) {
   const opts = { idsImages: imagesConnues(rec), boutique: rec.brief?.siteType === 'boutique' };
   const norm = (x) => nettoyer(x, { boutique: opts.boutique, jour: '2000-01-01' }).etat;
   const actuel = etatActuel(rec);
   const propreBase = base && typeof base === 'object' ? norm(base) : actuel;
   const mien = norm(etat);
   // Éditeur non ouvert à ce client : ses textes et sa mise en page restent ceux du site
-  if (sansEditeur) for (const k of ['textes', 'listes', 'edition']) if (k in actuel) mien[k] = propreBase[k] ?? actuel[k];
+  if (sansEditeur) for (const k of ['textes', 'listes', 'edition', 'apparence']) if (k in actuel) mien[k] = propreBase[k] ?? actuel[k];
   const fusion = fusion3(propreBase, mien, actuel);
+  if (role === 'client' && fusion.apparence) fusion.apparence = restreindreClient(fusion.apparence, actuel.apparence, styleDuModele(modeleChoisi(rec))) || {};
   const { etat: propre, erreurs } = nettoyer(fusion, opts);
   return { actuel, propre, erreurs, changements: resume(actuel, propre) };
 }
