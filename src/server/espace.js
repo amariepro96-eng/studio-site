@@ -55,6 +55,7 @@ export function espaceDe(r) {
     images: Array.isArray(e.images) ? e.images : [],
     invitation: e.invitation || null,
     editeur: e.editeur === true, // le client peut aussi utiliser l'éditeur (mise en page et textes)
+    couleurs: e.couleurs === true, // le client peut aussi changer les couleurs (onglet « Apparence »)
   };
 }
 
@@ -247,7 +248,9 @@ export function vueEspace(rec, { role, appareil = null, settings }) {
     validation: e.validation,
     peutModifier: peutModifier(e.gestion, role),
     editeur: role === 'agence' || e.editeur, // onglet « Mise en page et textes »
+    couleurs: role === 'agence' || e.couleurs === true, // couleurs de l'onglet « Apparence »
     editeurClient: e.editeur,
+    couleursClient: e.couleurs, // couleurs de l'onglet « Apparence » ouvertes au client
     site: {
       url: rec.liveUrl || rec.publication?.url || '',
       version: rec.publication?.version || 0,
@@ -293,6 +296,7 @@ export const etatActuel = (rec) => nettoyer(editable(dossierDe(rec)), { boutique
 // Fusionne les changements reçus avec l'état actuel du dossier, puis contrôle le résultat
 // role : « client » ne peut changer l'apparence que dans les limites de son style (apparence.js)
 export function preparerEtat(rec, { etat, base, sansEditeur = false, role = 'agence' }) {
+  const couleurs = espaceDe(rec).couleurs === true;
   const opts = { idsImages: imagesConnues(rec), boutique: rec.brief?.siteType === 'boutique' };
   const norm = (x) => nettoyer(x, { boutique: opts.boutique, jour: '2000-01-01' }).etat;
   const actuel = etatActuel(rec);
@@ -301,7 +305,7 @@ export function preparerEtat(rec, { etat, base, sansEditeur = false, role = 'age
   // Éditeur non ouvert à ce client : ses textes et sa mise en page restent ceux du site
   if (sansEditeur) for (const k of ['textes', 'listes', 'edition', 'apparence']) if (k in actuel) mien[k] = propreBase[k] ?? actuel[k];
   const fusion = fusion3(propreBase, mien, actuel);
-  if (role === 'client' && fusion.apparence) fusion.apparence = restreindreClient(fusion.apparence, actuel.apparence, styleDuModele(modeleChoisi(rec))) || {};
+  if (role === 'client' && fusion.apparence) fusion.apparence = restreindreClient(fusion.apparence, actuel.apparence, styleDuModele(modeleChoisi(rec)), { couleurs }) || {};
   const { etat: propre, erreurs } = nettoyer(fusion, opts);
   return { actuel, propre, erreurs, changements: resume(actuel, propre) };
 }

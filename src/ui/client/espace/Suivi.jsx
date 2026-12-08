@@ -330,6 +330,24 @@ export function Acces({ srv, action, occupe, onDeconnexion }) {
         </Section>
       )}
 
+      {!client && (
+        <Section id="sec-couleurs-client" titre="Couleurs du site" intro="Réservées à toi par défaut, dans l’onglet « Apparence ». Ouvertes au client, il peut choisir parmi les jeux de couleurs de son style et changer la couleur principale.">
+          <Interrupteur
+            label="Le client peut aussi changer les couleurs"
+            aide={srv.couleursClient ? 'Les couleurs apparaissent dans son onglet « Apparence ».' : 'Les couleurs n’apparaissent pas dans son espace.'}
+            checked={Boolean(srv.couleursClient)}
+            disabled={occupe}
+            onChange={async (v) => {
+              setErr('');
+              const r = await action('couleursClient', { ouvert: v });
+              if (!r.ok) setErr(r.data?.error || 'Le réglage n’a pas été changé. Réessayez.');
+              else setNote(v ? 'Le client peut maintenant changer les couleurs de son site.' : 'Les couleurs sont de nouveau réservées à toi.');
+            }}
+          />
+          {!srv.editeurClient && <p className="muted small">L’onglet « Apparence » n’apparaît au client que si l’éditeur lui est aussi ouvert (ci-dessus).</p>}
+        </Section>
+      )}
+
       <Section id="sec-appareils" titre={client ? 'Vos appareils' : 'Appareils du client'} intro={client ? 'Les appareils où votre espace s’ouvre sans lien. Retirez celui que vous n’utilisez plus, ou qui a été perdu.' : ''}>
         {srv.appareils.length === 0 ? (
           <p className="muted small">Aucun appareil connecté.</p>

@@ -329,6 +329,20 @@ export const POST = route(async (req, { id }) => {
       return json({ espace: vue(rec2 || rec) });
     }
 
+    case 'couleursClient': {
+      if (role !== 'agence') return fail(403, 'Action réservée à l’agence.', 'interdit');
+      const ouvert = body.ouvert === true;
+      if (ouvert === (e0.couleurs === true)) return json({ espace: vue(rec) });
+      const rec2 = await updateClient(id, (r) => {
+        const e = espaceDe(r);
+        e.couleurs = ouvert;
+        noter(e, ouvert ? `${owner} a ouvert les couleurs de l’onglet « Apparence » au client` : `${owner} a refermé les couleurs de l’onglet « Apparence » au client`);
+        r.espace = e;
+        return r;
+      });
+      return json({ espace: vue(rec2 || rec) });
+    }
+
     case 'gestion': {
       if (role !== 'client') return reserveClient();
       const gestion = String(body.gestion || '');

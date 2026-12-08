@@ -126,8 +126,9 @@ export function nettoyerApparence(brut) {
 }
 
 // Ce que le client a changé, ramené à ce qui lui est permis. Un réglage posé par l'agence
-// et que le client n'a pas touché reste tel quel.
-export function restreindreClient(nouveau, actuel, style) {
+// et que le client n'a pas touché reste tel quel. couleurs : l'agence lui a ouvert les couleurs.
+export const CLES_COULEURS = ['palette', 'couleur'];
+export function restreindreClient(nouveau, actuel, style, { couleurs = false } = {}) {
   const n = nettoyerApparence(nouveau) || {};
   const a = nettoyerApparence(actuel) || {};
   const out = { ...n };
@@ -135,6 +136,7 @@ export function restreindreClient(nouveau, actuel, style) {
     if (k in a) out[k] = a[k];
     else delete out[k];
   };
+  if (!couleurs) for (const k of CLES_COULEURS) if (n[k] !== a[k]) garder(k);
   if (n.palette !== a.palette && n.palette && palette(n.palette)?.style !== style) garder('palette');
   if (n.polices !== a.polices && n.polices && police(n.polices)?.style !== style) garder('polices');
   for (const { k } of COULEURS_LIBRES) if (n[k] !== a[k]) garder(k);
