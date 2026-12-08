@@ -9,6 +9,7 @@ import EspaceAgence from './EspaceAgence.jsx';
 import DriveAgence from './DriveAgence.jsx';
 import InspirationDossier from './InspirationDossier.jsx';
 import DevisAgence from './DevisAgence.jsx';
+import IdentiteAgence from './IdentiteAgence.jsx';
 import SendBox from './SendBox.jsx';
 import { etatClient, aujourdhuiParis, euros, nomMois } from '../../engine/finances.js';
 import { remoteExtra } from '../RemoteMedia.jsx';
@@ -569,6 +570,7 @@ function FacturationResume({ rec }) {
 const ONGLETS = [
   ['etape', 'Étape en cours'],
   ['reponses', 'Réponses du client'],
+  ['identite', 'Identité'],
   ['facturation', 'Facturation'],
   ['suivi', 'Rangement et historique'],
 ];
@@ -1066,6 +1068,9 @@ export default function ClientFile({ id, studioName }) {
               )}
             </section>
             {!rec.demo && <InspirationDossier rec={rec} />}
+          </div>
+          <div className="file-partie" role="tabpanel" id="partie-identite" aria-labelledby="onglet-identite" hidden={actif !== 'identite'}>
+            {!rec.demo && <IdentiteAgence rec={rec} onRecord={(client) => pendingRef.current === 0 && setRec(client)} />}
           </div>
           <div className="file-partie" role="tabpanel" id="partie-facturation" aria-labelledby="onglet-facturation" hidden={actif !== 'facturation'}>
             <FacturationResume rec={rec} />

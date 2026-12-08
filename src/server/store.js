@@ -421,6 +421,19 @@ export async function readImage(clientId, imgId) {
   return { stream: res.stream, contentType: res.blob.contentType, etag: res.blob.etag };
 }
 
+// ---------- Identité de marque : fichiers fabriqués par l'agent (archive, charte, aperçus) ----------
+//   clients/<id>/identite/<nom>   réécrits à chaque fabrication
+const IDENTITE_RE = /^[a-z0-9-]{2,40}\.(zip|pdf|png|jpg)$/;
+export const fichierIdentiteValide = (nom) => typeof nom === 'string' && IDENTITE_RE.test(nom);
+export async function saveFichierIdentite(clientId, nom, buffer, contentType) {
+  if (!validId(clientId) || !fichierIdentiteValide(nom)) throw new StoreError('Fichier invalide.', 'bad_id', 404);
+  await writeRaw(`clients/${clientId}/identite/${nom}`, buffer, { contentType });
+}
+export async function readFichierIdentite(clientId, nom) {
+  if (!validId(clientId) || !fichierIdentiteValide(nom)) return null;
+  return readRaw(`clients/${clientId}/identite/${nom}`);
+}
+
 // ---------- Inspiration : sites visités par l'agent (bibliothèque commune à tous les dossiers) ----------
 //   inspiration/index.json          résumé de chaque site (page Inspiration, réutilisation par métier)
 //   inspiration/attente.json        dossiers dont l'agent n'a pas fini (repris par la surveillance)

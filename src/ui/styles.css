@@ -8685,3 +8685,182 @@ body:has(.ss.ag) {
   font-size: 0.9rem;
   color: var(--muted);
 }
+
+/* ---------- Dossier client : identité de marque (logos proposés, retouches, dossier fabriqué) ---------- */
+.idt {
+  display: grid;
+  gap: 16px;
+}
+.idt-remarque {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.idt-remarque textarea,
+.idt-champs input:not([type='color']),
+.idt-champs select {
+  font: inherit;
+  font-weight: 400;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
+  color: var(--ink);
+  min-height: 38px;
+}
+.idt-props {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+}
+.idt-prop {
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.idt-prop.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.idt-prop h3 {
+  font-size: 1rem;
+}
+.idt-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.idt-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.idt-palette {
+  display: flex;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.idt-palette span {
+  flex: 1;
+}
+.idt-palette span:first-child {
+  flex: 2;
+}
+.idt-retouches summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 6px 0;
+}
+.idt-champs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  margin: 8px 0;
+}
+.idt-champs label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.idt-couleur input {
+  width: 46px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: none;
+}
+.idt-teintes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.idt-mockups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.idt-mockups img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.idt-etapes {
+  margin: 0 0 12px 20px;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+.idt-avis {
+  background: var(--paper, #f5f5f2);
+  border-left: 3px solid var(--accent);
+  padding: 8px 10px;
+  border-radius: 4px;
+}
+.idt-echanges {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  font-size: 0.92rem;
+}
+.idt-echanges li {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--paper);
+}
+.idt-echanges li.graphiste {
+  border-left: 3px solid var(--accent);
+}
+.idt-page > header {
+  display: grid;
+  gap: 10px;
+}
+.idt-page .idt-props {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+.idt-client {
+  background: var(--sheet);
+  padding: 16px;
+}
+.idt-demande {
+  display: grid;
+  gap: 8px;
+}
+.idt-demande textarea {
+  font: inherit;
+  padding: 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.idt-confirme {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--paper);
+}
+.idt-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 20px;
+}

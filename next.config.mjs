@@ -29,6 +29,8 @@ const nextConfig = {
     '/api/agence/inspiration/agent': ['./node_modules/@sparticuz/chromium/**/*', './node_modules/playwright-core/**/*'],
     // Collecte en amont : ses ouvriers visitent les sites avec le même navigateur
     '/api/agence/inspiration/collecte/agent': ['./node_modules/@sparticuz/chromium/**/*', './node_modules/playwright-core/**/*'],
+    // Agent d'identité : le même navigateur fabrique la charte, les cartes et les images des logos
+    '/api/agence/clients/[id]/identite': ['./node_modules/@sparticuz/chromium/**/*', './node_modules/playwright-core/**/*'],
   },
   async headers() {
     return [
