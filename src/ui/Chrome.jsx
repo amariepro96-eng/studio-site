@@ -170,15 +170,21 @@ export function MiniStages({ status }) {
 }
 
 // Cadre des pages ouvertes par le client
-export function ClientShell({ studio, children, aside }) {
+// `dossier` : identifiant du dossier, pour le lien « Mon dossier » qui ramène au portail du client
+export function ClientShell({ studio, children, aside, dossier }) {
   const name = studio?.studioName || 'Studio Site';
   return (
     <div className="ss ss-public">
-      <header className="public-header">
+      <header className={`public-header${dossier ? ' avec-dossier' : ''}`}>
         <span className="brand">
           <BrandMark />
           {name}
         </span>
+        {dossier && (
+          <a className="public-dossier" href={`/client/${dossier}`}>
+            Mon dossier
+          </a>
+        )}
       </header>
       <main className="public-main">{children}</main>
       <footer className="public-footer">

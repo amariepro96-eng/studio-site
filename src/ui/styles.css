@@ -8570,3 +8570,118 @@ body:has(.ss.ag) {
 .file-parties > .file-main[hidden] {
   display: none;
 }
+
+/* ==========================================================================
+   Portail du client (/client/…) : un seul lien pour tout son parcours
+   ========================================================================== */
+.public-header.avec-dossier {
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+}
+.ss .public-dossier {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ss .public-dossier:hover {
+  color: var(--ink);
+}
+.portail-sur {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.portail-etapes {
+  list-style: none;
+  margin: 30px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.portail-etape {
+  display: flex;
+  gap: 16px;
+  padding: 20px 22px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.portail-etape.est-afaire {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.portail-etape.est-plustard {
+  background: transparent;
+}
+.portail-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.95rem;
+  background: var(--sunken, #eee);
+  color: var(--muted);
+}
+.est-fait .portail-num,
+.est-ouvert .portail-num {
+  background: var(--accent);
+  color: #fff;
+}
+.est-afaire .portail-num {
+  background: var(--ink);
+  color: #fff;
+}
+.portail-corps {
+  flex: 1;
+  min-width: 0;
+}
+.portail-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.ss .portail-tete h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.portail-mot {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.est-afaire .portail-mot {
+  color: var(--ink);
+}
+.portail-corps p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+.est-plustard .portail-tete h2 {
+  color: var(--muted);
+}
+.portail-corps .btn {
+  margin-top: 14px;
+}
+.ss .portail-lien {
+  display: inline-block;
+  margin-top: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.portail-note {
+  margin: 22px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}

@@ -838,11 +838,11 @@ export default function ClientFile({ id, studioName }) {
   }
 
   const name = rec.brief?.businessName || rec.name;
-  const qLink = `${origin}/questionnaire/${id}`;
-  const pLink = `${origin}/propositions/${id}`;
+  // Lien unique du client : son dossier, qui mène au questionnaire, aux modèles et à son espace
+  const cLink = `${origin}/client/${id}`;
   const owner = settings?.ownerName || '';
-  const qText = `Bonjour,\n\nPour créer le site de ${name}, voici votre questionnaire :\n${qLink}\n\nComptez une dizaine de minutes. Vos réponses sont enregistrées à chaque étape : vous pouvez vous arrêter et reprendre plus tard avec le même lien. Pensez à préparer votre logo et quelques photos (votre lieu, votre équipe, vos réalisations).\n\nÀ bientôt,\n${owner}`;
-  const pText = `Bonjour,\n\nVos propositions de site pour ${name} sont prêtes :\n${pLink}\n\nOuvrez chaque modèle en grand, parcourez ses pages, puis choisissez celui que vous préférez. Vous pouvez ajouter un commentaire avec votre choix.\n\nÀ bientôt,\n${owner}`;
+  const qText = `Bonjour,\n\nPour créer le site de ${name}, voici votre lien personnel, avec votre questionnaire :\n${cLink}\n\nComptez une dizaine de minutes. Vos réponses sont enregistrées à chaque étape : vous pouvez vous arrêter et reprendre plus tard avec le même lien. Gardez-le : il vous servira à chaque étape. Pensez à préparer votre logo et quelques photos (votre lieu, votre équipe, vos réalisations).\n\nÀ bientôt,\n${owner}`;
+  const pText = `Bonjour,\n\nVos propositions de site pour ${name} sont prêtes, sur votre lien personnel :\n${cLink}\n\nOuvrez chaque modèle en grand, parcourez ses pages, puis choisissez celui que vous préférez. Vous pouvez ajouter un commentaire avec votre choix.\n\nÀ bientôt,\n${owner}`;
   const stage = stageOf(rec.status);
   // Dossier d'essai ou client de démo (Atelier libre)
   const essai = Boolean(rec.essai || rec.demo);
@@ -926,7 +926,7 @@ export default function ClientFile({ id, studioName }) {
         <p className="muted">
           {rec.qStep > 0 ? `Le client a commencé : étape ${Math.min(rec.qStep + 1, 7)} sur 7, dernière activité ${timeAgo(rec.updatedAt)}.` : 'Il répond depuis son téléphone ou son ordinateur. Vous êtes prévenu ici dès qu’il a terminé.'}
         </p>
-        <SendBox link={qLink} text={qText} contact={rec.contact} subject={`Votre site internet : le questionnaire`} openLabel="Voir le questionnaire" />
+        <SendBox link={cLink} text={qText} contact={rec.contact} subject={`Votre site internet : le questionnaire`} openLabel="Voir sa page" />
         <div className="panel-foot">
           <span className="muted">Vous avez ses infos sous la main ?</span>
           <button
@@ -991,7 +991,7 @@ export default function ClientFile({ id, studioName }) {
         <p className="muted">
           {plural(pickedModels.length, 'modèle retenu', 'modèles retenus')} : {pickedModels.map(archName).join(', ')}. Sélection validée {timeAgo(rec.proposedAt)}. Le client choisit depuis sa page, et vous le voyez ici.
         </p>
-        <SendBox link={pLink} text={pText} contact={rec.contact} subject={`Votre site internet : vos propositions`} openLabel="Voir sa page" />
+        <SendBox link={cLink} text={pText} contact={rec.contact} subject={`Votre site internet : vos propositions`} openLabel="Voir sa page" />
         <div className="panel-foot">
           <button type="button" className="btn secondary small" onClick={() => setView('select')}>
             Modifier la sélection
