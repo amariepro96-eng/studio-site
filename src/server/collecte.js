@@ -119,7 +119,7 @@ function cloturer(etat, statut, extra = {}) {
   Object.assign(run, { statut, finLe: maintenant(), majLe: maintenant(), ...extra });
   for (const w of Object.keys(run.ouvriers || {})) run.ouvriers[w].actif = false;
   etat.historique = [
-    { id: run.id, demandeLe: run.demandeLe, finLe: run.finLe, statut, metiers: run.taches.map((t) => t.metier), parMetier: run.parMetier, consigne: run.consigne || '', ...bilanRun(run) },
+    { id: run.id, demandeLe: run.demandeLe, finLe: run.finLe, statut, metiers: run.taches.map((t) => t.metier), parMetier: run.parMetier, angle: run.angle || '', specialite: run.specialite || '', consigne: run.consigne || '', ...bilanRun(run) },
     ...(etat.historique || []).filter((h) => h.id !== run.id),
   ].slice(0, HISTORIQUE_MAX);
 }
@@ -535,6 +535,8 @@ export function vueCollecte(etat, index) {
         deja: run.candidats.filter((c) => c.metier === t.metier && c.etat === 'deja').length,
         ecartes: run.candidats.filter((c) => c.metier === t.metier && c.etat === 'ecarte').length,
       })),
+      // Les sites que cette collecte a ajoutés ou retrouvés : « Voir les sites de la collecte »
+      sitesIds: run.candidats.filter((c) => c.etat === 'ajoute' || c.etat === 'deja').map((c) => c.siteId),
       listeEcartes: run.candidats.filter((c) => c.etat === 'ecarte').slice(-20).map((c) => ({ nom: c.nom, url: c.url, metier: c.metier, raison: c.raison })),
       recherche: run.recherche || '',
       note: run.alerte || run.note || '',

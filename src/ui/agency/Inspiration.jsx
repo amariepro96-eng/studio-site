@@ -392,6 +392,8 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
   const [fonction, setFonction] = useState('');
   const [vue, setVue] = useState('sites');
   const [ouvert, setOuvert] = useState(siteInitial);
+  // « Voir les sites de la collecte » : { titre, ids?, collecte? }
+  const [deCollecte, setDeCollecte] = useState(null);
 
   // Rechargé quand la collecte ajoute des sites
   const recharger = useCallback(() => {
@@ -430,7 +432,21 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
   }
 
   const metiers = useMemo(() => [...new Set((sites || []).flatMap((s) => s.metiers || []))].sort((a, b) => metierLabel(a).localeCompare(metierLabel(b))), [sites]);
-  const duMetier = useMemo(() => (sites || []).filter((s) => !metier || (s.metiers || []).includes(metier)), [sites, metier]);
+  const duMetier = useMemo(
+    () =>
+      (sites || []).filter(
+        (s) => (!metier || (s.metiers || []).includes(metier)) && (!deCollecte || deCollecte.ids?.includes(s.id) || (deCollecte.collecte && s.collecte === deCollecte.collecte))
+      ),
+    [sites, metier, deCollecte]
+  );
+  function voirCollecte(f) {
+    setDeCollecte(f);
+    setMetier('');
+    setTexte('');
+    setFonction('');
+    setVue('sites');
+    setTimeout(() => document.getElementById('insp-grille-titre')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  }
   const liste = useMemo(() => {
     const t = texte.trim().toLowerCase();
     const out = duMetier.filter(
@@ -486,7 +502,18 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
           </div>
         )}
 
-        {!dossierId && dispo?.configured !== false && <Collecte onNouveauxSites={recharger} />}
+        {!dossierId && dispo?.configured !== false && <Collecte onNouveauxSites={recharger} onVoir={voirCollecte} />}
+
+        {deCollecte && !dossierId && (
+          <div className="card insp-bandeau" id="insp-grille-titre">
+            <p>
+              <strong>{deCollecte.titre}</strong> : {duMetier.length} site{duMetier.length > 1 ? 's' : ''} affiché{duMetier.length > 1 ? 's' : ''}.{' '}
+              <button type="button" className="btn-text small" onClick={() => setDeCollecte(null)}>
+                Toute la bibliothèque
+              </button>
+            </p>
+          </div>
+        )}
 
         {sites && sites.length > 0 && !dossierId && (
           <div className="insp-vues" role="tablist" aria-label="Affichage">
@@ -507,7 +534,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
             <label>
               <span className="sr-only">Métier</span>
               <select value={metier} onChange={(e) => setMetier(e.target.value)}>
-                <option value="">Tous les métiers ({sites.length})</option>
+                <option value="">Tous les métiers ({deCollecte ? duMetier.length : sites.length})</option>
                 {metiers.map((m) => (
                   <option key={m} value={m}>
                     {metierLabel(m)} ({sites.filter((s) => (s.metiers || []).includes(m)).length})
@@ -574,7 +601,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
         {vue === 'sites' && sites && sites.length > 0 && liste.length === 0 && <p className="muted">Aucun site ne correspond.</p>}
 
         {vue === 'sites' && (
-        <ul className="insp-grille">
+        <ul className="insp-grille" id="insp-grille">
           {liste.map((s) => (
             <li key={s.id}>
               <button type="button" className="insp-carte" onClick={() => ouvrir(s.id)}>
