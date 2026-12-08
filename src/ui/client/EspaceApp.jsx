@@ -10,6 +10,7 @@ import { renderImages, renderBrief } from '../../engine/records.js';
 import { nettoyer, appliquer, resume, fusion3, memeEtat, aujourdhui, jourTexte, RAISONS_ATTENTE } from '../../engine/espace.js';
 import { Horaires, Liste, Annonces, Photos } from './espace/Rubriques.jsx';
 import { Editeur } from './espace/Editeur.jsx';
+import { Apparence } from './espace/Apparence.jsx';
 import { Demandes, Historique, Acces } from './espace/Suivi.jsx';
 import { Confirmer, fmtQuand } from './espace/Champs.jsx';
 
@@ -57,6 +58,7 @@ function zonesChangees(a, b) {
     annonces: !eq(ann(a), ann(b)),
     photos: !eq([a.photos, a.ia], [b.photos, b.ia]),
     editeur: !eq([a.textes, a.listes, a.edition], [b.textes, b.listes, b.edition]),
+    apparence: !eq(a.apparence || {}, b.apparence || {}),
   };
 }
 
@@ -484,7 +486,7 @@ export default function EspaceApp({ id, vueAgence = false }) {
   const ouvrirOnglet = useCallback(
     (o) => {
       setOnglet(o);
-      const cible = { horaires: 'contact', offre: pages.some((p) => p.slug === 'services') ? 'services' : 'index', boutique: 'boutique', annonces: 'index', photos: 'index', editeur: 'index' }[o];
+      const cible = { horaires: 'contact', offre: pages.some((p) => p.slug === 'services') ? 'services' : 'index', boutique: 'boutique', annonces: 'index', photos: 'index', editeur: 'index', apparence: 'index' }[o];
       setChoisi(null);
       if (cible) setPage(cible);
       setVoirListe(false);
@@ -631,6 +633,7 @@ export default function EspaceApp({ id, vueAgence = false }) {
     { id: 'annonces', label: 'Annonces et fêtes' },
     { id: 'photos', label: 'Photos' },
     ...(srv.editeur ? [{ id: 'editeur', label: 'Mise en page et textes' }] : []),
+    ...(srv.editeur ? [{ id: 'apparence', label: 'Apparence' }] : []),
     { id: 'demandes', label: 'Demandes', badge: devisAttente },
     { id: 'historique', label: 'Historique' },
     { id: 'acces', label: client ? 'Mon accès' : 'Accès du client' },
@@ -673,6 +676,9 @@ export default function EspaceApp({ id, vueAgence = false }) {
           ouvrirOnglet={ouvrirOnglet}
         />
       ) : null;
+      break;
+    case 'apparence':
+      panneau = srv.editeur ? <Apparence etat={brouillon} maj={maj} lecture={lecture} agence={!client} modele={modele} nom={srv.dossier.brief?.businessName || 'Votre site'} /> : null;
       break;
     case 'demandes':
       panneau = <Demandes srv={srv} action={action} actionAgence={actionAgence} occupe={occupe} />;

@@ -24,16 +24,17 @@ const borne = (v, { min, max }, pas) => {
 };
 
 // Réglages propres (ou null si rien ne change par rapport à la direction)
-export function nettoyerReglages(r) {
+// bornes : celles de l'IA (par défaut), ou plus larges pour l'apparence réglée par l'agence (apparence.js)
+export function nettoyerReglages(r, bornes = BORNES) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
   const out = {};
-  const titre = borne(r.titre, BORNES.titre, 0.01);
+  const titre = borne(r.titre, bornes.titre, 0.01);
   if (titre !== null && titre !== 1) out.titre = titre;
-  const texte = borne(r.texte, BORNES.texte, 0.5);
+  const texte = borne(r.texte, bornes.texte, 0.5);
   if (texte !== null) out.texte = texte;
-  const interligne = borne(r.interligne, BORNES.interligne, 0.01);
+  const interligne = borne(r.interligne, bornes.interligne, 0.01);
   if (interligne !== null) out.interligne = interligne;
-  const espace = borne(r.espace, BORNES.espace, 0.01);
+  const espace = borne(r.espace, bornes.espace, 0.01);
   if (espace !== null && espace !== 1) out.espace = espace;
   if (FORMES_BOUTONS.includes(r.boutons) && r.boutons !== 'style') out.boutons = r.boutons;
   if (FONDS.includes(r.fond) && r.fond !== 'style') out.fond = r.fond;
@@ -41,8 +42,8 @@ export function nettoyerReglages(r) {
 }
 
 // Direction (déjà déclinée) avec les réglages appliqués à ses mesures
-export function appliquerReglages(arch, reglages) {
-  const r = nettoyerReglages(reglages);
+export function appliquerReglages(arch, reglages, bornes = BORNES) {
+  const r = nettoyerReglages(reglages, bornes);
   if (!r) return arch;
   const k = { ...arch.tokens };
   if (r.titre) {

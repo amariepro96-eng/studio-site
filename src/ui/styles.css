@@ -8685,3 +8685,129 @@ body:has(.ss.ag) {
   font-size: 0.9rem;
   color: var(--muted);
 }
+
+/* Espace du site : onglet « Apparence » (apparence.js) */
+.ap {
+  display: grid;
+}
+.ap-agence {
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-size: 0.88rem;
+}
+.ap-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+}
+.ap-grille button,
+.ap-polices button {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 8px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--sheet);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.ap-grille button span:last-child {
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+.ap-grille button.on,
+.ap-polices button.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.ap-grille button:disabled,
+.ap-polices button:disabled {
+  cursor: default;
+}
+.ap-grille button:focus-visible,
+.ap-polices button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.ap-pastilles {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+.ap-pastilles i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.ap-couleur,
+.ap-libres {
+  display: grid;
+  gap: 8px;
+}
+.ap-couleur label {
+  display: grid;
+  gap: 4px;
+}
+.ap-couleur-ligne {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ap-couleur-ligne input[type='color'] {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--sheet);
+  cursor: pointer;
+}
+.ap-alertes {
+  margin: 0;
+  padding: 10px 12px 10px 28px;
+  border-radius: var(--radius-sm);
+  background: #fff4e5;
+  color: #7a4100;
+  font-size: 0.88rem;
+}
+.ap-polices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+.ap-police-nom {
+  font-size: 1.35rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.ap-polices small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.ap-curseur {
+  display: grid;
+  gap: 4px;
+}
+.ap-curseur-ligne {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ap-curseur-ligne input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.ap > .btn {
+  justify-self: start;
+  margin-top: 14px;
+}
