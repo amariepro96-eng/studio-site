@@ -13,7 +13,7 @@ import { aujourdhui, jourValide, decaler, jourTexte, fenetreAnnonce, dansFenetre
 import { balisesSeo } from './seo.js';
 import { appliquerReglages, paletteDuFond } from './reglages.js';
 import { apparenceDuSite, habiller, reglagesDe, BORNES_AGENCE } from './apparence.js';
-import { accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsDePage } from './edition.js';
+import { accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsDePage, pageEditee, clePhotosPage } from './edition.js';
 
 const SERIF_FONTS = ['Fraunces', 'Cormorant Garamond', 'Young Serif', 'Lora', 'Alfa Slab One', 'Marcellus', 'Shippori Mincho', 'Playfair Display', 'Source Serif 4', 'Instrument Serif', 'Libre Caslon Display', 'Libre Caslon Text', 'Bodoni Moda', 'Cinzel', 'DM Serif Display', 'Alegreya', 'Zilla Slab', 'Gilda Display', 'EB Garamond', 'Libre Baskerville', 'Abril Fatface', 'Limelight', 'Prata', 'Italiana'];
 const LIGHT_ART = ['serif', 'soft', 'grid', 'leaf', 'blob', 'arch', 'confetti', 'sunset'];
@@ -1119,13 +1119,13 @@ function aboutBody(ctx) {
   ctx.imposer(photosImposees(c, 'p-a-propos-galerie'));
   const galerie = gallery(ctx, false, galTok?.v === 'strip' ? 'strip' : 'grid');
   ctx.imposer(null);
-  return (
-    b('tete', pageHero(ctx, a.title || 'À propos', a.intro)) +
-    b('histoire', histoire) +
-    (values ? b('valeurs', `<section class="section alt"><div class="wrap">${sectionHead(a.valuesTitle || 'Ce qui nous guide', '', false)}<div class="values">${values}</div></div></section>`) : '') +
-    b('galerie', galerie) +
-    b('cta', ctaBlock(ctx))
-  );
+  return assembler(ctx, [
+    ['tete', b('tete', pageHero(ctx, a.title || 'À propos', a.intro))],
+    ['histoire', b('histoire', histoire)],
+    ['valeurs', values ? b('valeurs', `<section class="section alt"><div class="wrap">${sectionHead(a.valuesTitle || 'Ce qui nous guide', '', false)}<div class="values">${values}</div></div></section>`) : ''],
+    ['galerie', b('galerie', galerie)],
+    ['cta', b('cta', ctaBlock(ctx))],
+  ]);
 }
 
 // Repères des blocs d'une page intérieure, pour l'éditeur
@@ -1135,6 +1135,72 @@ function blocsEditeur(ctx) {
   return (id, html) => marquer(ctx, `p-${id}`, blocs.find((x) => x.id === id)?.label || '', html);
 }
 
+// Section de l'accueil ajoutée sur une page intérieure (éditeur « Mise en page et textes »)
+function moduleInterieur(ctx, t, v, alt) {
+  const shop = ctx.brief.siteType === 'boutique';
+  switch (t) {
+    case 'marquee':
+      return marquee(ctx);
+    case 'statement':
+      return statement(ctx, alt, v || 'left');
+    case 'highlights':
+      return highlights(ctx, alt, v);
+    case 'offer':
+      return shop ? productsPreview(ctx, alt) : servicesPreview(ctx, alt, v);
+    case 'offer2':
+      return shop ? servicesPreview(ctx, alt, ctx.m.variants.services) : '';
+    case 'motsimages':
+      return motsImages(ctx, alt);
+    case 'portes':
+      return portes(ctx, alt);
+    case 'manifeste':
+      return manifeste(ctx);
+    case 'grandmot':
+      return grandMot(ctx, alt);
+    case 'gallery':
+      return gallery(ctx, alt, v || 'grid');
+    case 'band':
+      return band(ctx, v || 'plain');
+    case 'process':
+      return processBlock(ctx, alt, v || 'line');
+    case 'about':
+      return aboutTeaser(ctx, alt, v);
+    case 'reviews':
+      return reviewsBlock(ctx, alt);
+    case 'cta':
+      return ctaBlock(ctx, ctaVariant(ctx, v), alt);
+    case 'info':
+      return infoStrip(ctx, alt);
+    case 'duo':
+      return duo(ctx, alt, v);
+    case 'sommaire':
+      return sommaire(ctx, alt);
+    default:
+      return '';
+  }
+}
+
+// Page intérieure : ses blocs fixes (déjà rendus, dans l'ordre d'origine) rangés comme dans l'éditeur,
+// avec les sections ajoutées. Sans liste modifiée, la page reste exactement celle d'origine.
+function assembler(ctx, fixes) {
+  const liste = pageEditee(ctx.content, ctx.page);
+  if (!liste) return fixes.map(([, html]) => html).join('');
+  const parId = new Map(fixes);
+  const shop = ctx.brief.siteType === 'boutique';
+  let alt = true;
+  return liste
+    .filter((s) => !s.cache)
+    .map((s) => {
+      if (s.t === 'bloc') return parId.get(s.id) || '';
+      ctx.imposer(photosImposees(ctx.content, clePhotosPage(s.id)));
+      const html = moduleInterieur(ctx, s.t, s.v, alt);
+      ctx.imposer(null);
+      if (html) alt = !alt;
+      return ctx.editeur ? marquer(ctx, clePhotosPage(s.id), nomModule(s.t, { boutique: shop, offre: servicesLabel(ctx.brief) }), html) : html;
+    })
+    .join('');
+}
+
 function servicesBody(ctx) {
   const { content: c, brief, m, imgs } = ctx;
   const v = brief.siteType === 'boutique' ? m.variants.services : m.offerVariant;
@@ -1142,7 +1208,12 @@ function servicesBody(ctx) {
   ctx.imposer(photosImposees(c, 'p-services'));
   const pic = imgs.length ? `<div class="wrap">${ctx.visual('page-visual', ctx.take(1)[0])}</div>` : '';
   ctx.imposer(null);
-  return b('tete', pageHero(ctx, c.servicesTitle || servicesLabel(brief), c.servicesIntro)) + b('photo', pic) + b('liste', `<section class="section"><div class="wrap">${servicesList(ctx, c.services || [], v)}</div></section>`) + b('cta', ctaBlock(ctx));
+  return assembler(ctx, [
+    ['tete', b('tete', pageHero(ctx, c.servicesTitle || servicesLabel(brief), c.servicesIntro))],
+    ['photo', b('photo', pic)],
+    ['liste', b('liste', `<section class="section"><div class="wrap">${servicesList(ctx, c.services || [], v)}</div></section>`)],
+    ['cta', b('cta', ctaBlock(ctx))],
+  ]);
 }
 
 function shopBody(ctx) {
@@ -1156,14 +1227,21 @@ function shopBody(ctx) {
           .join('')}</div>`
       : '';
   const b = blocsEditeur(ctx);
-  return b('tete', pageHero(ctx, c.productsTitle || 'Boutique', c.productsIntro)) + b('liste', `<section class="section"><div class="wrap">${filters}${productCards(ctx, products)}</div></section>`);
+  return assembler(ctx, [
+    ['tete', b('tete', pageHero(ctx, c.productsTitle || 'Boutique', c.productsIntro))],
+    ['liste', b('liste', `<section class="section"><div class="wrap">${filters}${productCards(ctx, products)}</div></section>`)],
+  ]);
 }
 
 function faqBody(ctx) {
   const { content: c } = ctx;
   const items = (c.faq || []).map((f, i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('');
   const b = blocsEditeur(ctx);
-  return b('tete', pageHero(ctx, 'Questions fréquentes', c.faqIntro)) + b('faq', `<section class="section"><div class="wrap faq">${items}</div></section>`) + b('cta', ctaBlock(ctx));
+  return assembler(ctx, [
+    ['tete', b('tete', pageHero(ctx, 'Questions fréquentes', c.faqIntro))],
+    ['faq', b('faq', `<section class="section"><div class="wrap faq">${items}</div></section>`)],
+    ['cta', b('cta', ctaBlock(ctx))],
+  ]);
 }
 
 function contactBody(ctx) {
@@ -1185,7 +1263,10 @@ function contactBody(ctx) {
   const formTitle = { devis: 'Votre demande de devis', reservation: 'Réserver', message: 'Écrivez-nous' }[mode];
   const form = `<form class="form" data-mailto="${esc(brief.email || '')}" data-subject="${subject}"><h2 style="font-size:1.6rem;margin:0">${esc(c.contact?.formTitle || formTitle)}</h2><div class="row"><div class="field"><label for="f-name">Nom</label><input id="f-name" name="Nom" required autocomplete="name"></div><div class="field"><label for="f-phone">Téléphone</label><input id="f-phone" name="Téléphone" type="tel" autocomplete="tel"></div></div><div class="field"><label for="f-email">E-mail</label><input id="f-email" name="E-mail" type="email" required autocomplete="email"></div>${booking ? `<div class="row"><div class="field"><label for="f-date">Date souhaitée</label><input id="f-date" name="Date souhaitée" type="date"></div><div class="field"><label for="f-time">Heure</label><input id="f-time" name="Heure" type="time"></div></div>` : ''}${quote && svcOptions ? `<div class="field"><label for="f-svc">Prestation concernée</label><select id="f-svc" name="Prestation">${svcOptions}<option>Autre</option></select></div>` : ''}<div class="field"><label for="f-msg">Message</label><textarea id="f-msg" name="Message" rows="5" required></textarea></div><button class="btn" type="submit">${submit}</button><p class="form-ok" role="status">Merci ! Votre messagerie va s’ouvrir avec votre message prêt à envoyer.</p></form>`;
   const b = blocsEditeur(ctx);
-  return b('tete', pageHero(ctx, c.contact?.title || 'Contact', c.contact?.intro)) + b('contact', `<section class="section"><div class="wrap contact-grid"><div class="contact-list">${info.join('')}</div>${form}</div></section>`);
+  return assembler(ctx, [
+    ['tete', b('tete', pageHero(ctx, c.contact?.title || 'Contact', c.contact?.intro))],
+    ['contact', b('contact', `<section class="section"><div class="wrap contact-grid"><div class="contact-list">${info.join('')}</div>${form}</div></section>`)],
+  ]);
 }
 
 function legalBody(ctx) {
@@ -1280,7 +1361,7 @@ export function renderPage(slug, { brief, content, model, images, mode = 'previe
   const mise = m.mise ? ` tt-${m.mise.tetes} ry-${m.mise.rythme} tr-${m.mise.trame}${m.mise.deco ? ' deco-' + m.mise.deco : ''}` : '';
   const badge = m.mise?.deco === 'badge' ? badgeTournant(ctx) : '';
   // Une page d'accueil réorganisée dans l'éditeur peut recevoir les modules récents : leurs styles suivent
-  const avecMise = Boolean(m.mise || content.edition?.accueil);
+  const avecMise = Boolean(m.mise || content.edition?.accueil || content.edition?.pages);
   // Référencement : seulement dans le site livré (zip ou mise en ligne), pas dans les aperçus
   const seo = mode === 'export' ? balisesSeo(slug, { brief, content, name, title, description, images }) : '';
   const outils = ctx.editeur ? `<style>${EDITEUR_CSS}</style><script>${EDITEUR_SCRIPT}</script>` : '';

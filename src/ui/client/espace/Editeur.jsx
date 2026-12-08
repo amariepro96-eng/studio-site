@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Texte, Zone, Confirmer } from './Champs.jsx';
 import { Section } from './Rubriques.jsx';
-import { MODULES, TEXTES, LISTES, NOMS_HEROS, BLOC_SITE, nomModule, textesDuModule, listeDuModule, photosDuModule, modulesAjoutables, blocsDePage } from '../../../engine/edition.js';
+import { MODULES, TEXTES, LISTES, NOMS_HEROS, BLOC_SITE, nomModule, textesDuModule, listeDuModule, photosDuModule, modulesAjoutables, blocsDePage, blocFixe, blocMasquable, clePhotosPage } from '../../../engine/edition.js';
 import { nouvelId, MAX_PHOTOS } from '../../../engine/espace.js';
 import { prepareImage } from '../../../ai/images.js';
 import { uploadImage } from '../../api.js';
@@ -21,7 +21,6 @@ function ChampsTextes({ cles, etat, maj, lecture, boutique }) {
       {liste.map((k) => {
         const d = TEXTES[k];
         const props = {
-          key: k,
           label: d.label,
           aide: d.aide,
           max: d.max,
@@ -33,7 +32,7 @@ function ChampsTextes({ cles, etat, maj, lecture, boutique }) {
               b.textes[k] = v;
             }),
         };
-        return d.lignes > 1 ? <Zone {...props} rows={Math.min(d.lignes, 8)} /> : <Texte {...props} />;
+        return d.lignes > 1 ? <Zone key={k} {...props} rows={Math.min(d.lignes, 8)} /> : <Texte key={k} {...props} />;
       })}
     </div>
   );
@@ -450,9 +449,196 @@ function SectionsAccueil({ etat, maj, lecture, erreurs, boutique, offre, heroes,
   );
 }
 
-// ---------- Autres pages : blocs fixes ----------
-function BlocsPage({ blocs, etat, maj, lecture, erreurs, boutique, images, choisi, onChoisir, onChoisirPhotos, ouvrirOnglet }) {
+// ---------- Autres pages : blocs fixes et sections ajoutées ----------
+// Les blocs propres à la page se rangent et (sauf le cœur de la page) se masquent ;
+// les sections de l'accueil peuvent s'ajouter entre eux. L'en-tête reste en premier.
+function SectionsPage({ slug, etat, maj, lecture, erreurs, boutique, offre, images, choisi, onChoisir, onChoisirPhotos, ouvrirOnglet }) {
+  const blocs = blocsDePage(slug, { boutique, offre });
+  const liste = etat.edition?.pages?.[slug];
+  const [glisse, setGlisse] = useState(null);
+  const [cible, setCible] = useState(null);
+  const [ajout, setAjout] = useState(false);
+  const [retrait, setRetrait] = useState(null);
   if (!blocs.length) return <p className="muted small">Cette page se remplit toute seule avec les informations du dossier : rien à régler ici.</p>;
+  // Espace d'avant cette mise à jour : les blocs fixes seulement
+  if (!liste) return <BlocsFixes blocs={blocs} etat={etat} maj={maj} lecture={lecture} erreurs={erreurs} boutique={boutique} images={images} choisi={choisi} onChoisir={onChoisir} onChoisirPhotos={onChoisirPhotos} ouvrirOnglet={ouvrirOnglet} />;
+  const deplacer = (de, vers) =>
+    maj((b) => {
+      const l = b.edition.pages[slug];
+      if (vers < 1 || vers >= l.length || de < 1) return;
+      const [x] = l.splice(de, 1);
+      l.splice(vers, 0, x);
+    });
+  const ajouter = (t) => {
+    const id = `${t.slice(0, 8)}${nouvelId('').slice(0, 5)}`;
+    const i = Math.max(1, liste.findIndex((x) => x.id === choisi) + 1 || liste.length);
+    maj((b) => {
+      b.edition.pages[slug].splice(i, 0, { id, t, v: MODULES[t].variantes?.[0]?.v || '' });
+    });
+    setAjout(false);
+    onChoisir(id, true);
+  };
+  const nom = (x) => (blocFixe(x) ? blocs.find((bl) => bl.id === x.id)?.label || x.id : nomModule(x.t, { boutique, offre }));
+  return (
+    <>
+      <ul className="ed-sections" aria-label="Sections de la page">
+        {liste.map((x, i) => {
+          const ouvert = choisi === x.id;
+          const fixe = x.id === 'tete' && blocFixe(x);
+          const fixeBloc = blocFixe(x);
+          const masquable = !fixeBloc || blocMasquable(x);
+          const variantes = fixeBloc ? [] : MODULES[x.t]?.variantes || [];
+          const n = fixeBloc ? 0 : photosDuModule(x.t, x.v);
+          const bloc = fixeBloc
+            ? blocs.find((bl) => bl.id === x.id) || { id: x.id }
+            : { aide: MODULES[x.t]?.aide, textes: textesDuModule(x.t, x.v), liste: listeDuModule(x.t, x.v), lien: MODULES[x.t]?.lien, photos: n ? { cle: clePhotosPage(x.id), n } : null };
+          return (
+            <li
+              key={x.id}
+              id={`ed-s-${x.id}`}
+              className={`ed-section${ouvert ? ' open' : ''}${x.cache ? ' cache' : ''}${cible === i && glisse !== null && glisse !== i ? ' cible' : ''}`}
+              draggable={!lecture && !fixe}
+              onDragStart={(e) => {
+                setGlisse(i);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', x.id);
+              }}
+              onDragOver={(e) => {
+                if (glisse === null || fixe) return;
+                e.preventDefault();
+                setCible(i);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (glisse !== null && !fixe) deplacer(glisse, i);
+                setGlisse(null);
+                setCible(null);
+              }}
+              onDragEnd={() => {
+                setGlisse(null);
+                setCible(null);
+              }}
+            >
+              <div className="ed-section-tete">
+                <span className={`ed-poignee${fixe || lecture ? ' off' : ''}`} aria-hidden="true" title={fixe ? 'Toujours en premier' : 'Glisser pour déplacer'}>
+                  ⋮⋮
+                </span>
+                <button type="button" className="ed-section-nom" aria-expanded={ouvert} onClick={() => onChoisir(ouvert ? null : x.id, !ouvert)}>
+                  <span>{nom(x)}</span>
+                  {x.cache && <small>masquée</small>}
+                  {!fixeBloc && <small>ajoutée</small>}
+                </button>
+                {masquable && !lecture && (
+                  <button
+                    type="button"
+                    className={`ed-oeil${x.cache ? ' off' : ''}`}
+                    aria-pressed={!x.cache}
+                    aria-label={x.cache ? `Afficher « ${nom(x)} »` : `Masquer « ${nom(x)} »`}
+                    title={x.cache ? 'Afficher' : 'Masquer'}
+                    onClick={() =>
+                      maj((b) => {
+                        const y = b.edition.pages[slug][i];
+                        if (y.cache) delete y.cache;
+                        else y.cache = true;
+                      })
+                    }
+                  >
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                      {x.cache && <path d="M4 4l16 16" stroke="currentColor" strokeWidth="1.8" />}
+                    </svg>
+                  </button>
+                )}
+              </div>
+              {ouvert && (
+                <div className="ed-section-corps">
+                  {variantes.length > 0 && (
+                    <div className="q-field">
+                      <label className="q-label" htmlFor={`ed-style-${x.id}`}>
+                        Style
+                      </label>
+                      <select
+                        id={`ed-style-${x.id}`}
+                        value={x.v || ''}
+                        disabled={lecture}
+                        onChange={(e) =>
+                          maj((b) => {
+                            b.edition.pages[slug][i].v = e.target.value;
+                          })
+                        }
+                      >
+                        {!variantes.some((y) => y.v === '') && <option value="">Comme le style du site</option>}
+                        {variantes.map((y) => (
+                          <option key={y.v} value={y.v}>
+                            {y.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <Reglages bloc={bloc} etat={etat} maj={maj} lecture={lecture} erreurs={erreurs} boutique={boutique} images={images} onChoisirPhotos={onChoisirPhotos} ouvrirOnglet={ouvrirOnglet} />
+                  {!lecture && !fixe && (
+                    <div className="ed-section-actions">
+                      <button type="button" className="btn-text small" disabled={i <= 1} onClick={() => deplacer(i, i - 1)}>
+                        ↑ Monter
+                      </button>
+                      <button type="button" className="btn-text small" disabled={i >= liste.length - 1} onClick={() => deplacer(i, i + 1)}>
+                        ↓ Descendre
+                      </button>
+                      {!fixeBloc && (
+                        <Confirmer
+                          label="Supprimer la section"
+                          question="Supprimer cette section ?"
+                          oui="Supprimer"
+                          className="btn-text small danger"
+                          ouvert={retrait === x.id}
+                          setOuvert={(o) => setRetrait(o ? x.id : null)}
+                          onConfirm={() => {
+                            maj((b) => {
+                              b.edition.pages[slug].splice(i, 1);
+                              delete b.edition.photos[clePhotosPage(x.id)];
+                            });
+                            onChoisir(null);
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {!lecture &&
+        (ajout ? (
+          <div className="ed-ajout">
+            <p className="q-label">Ajouter une section{choisi ? ' sous la section ouverte' : ' en bas de la page'}</p>
+            <ul>
+              {modulesAjoutables(boutique).map((t) => (
+                <li key={t}>
+                  <button type="button" onClick={() => ajouter(t)}>
+                    <b>{nomModule(t, { boutique, offre })}</b>
+                    {MODULES[t].aide && <small>{MODULES[t].aide}</small>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn-text small" onClick={() => setAjout(false)}>
+              Annuler
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="ed-ajouter" onClick={() => setAjout(true)}>
+            <span aria-hidden="true">＋</span> Ajouter une section
+          </button>
+        ))}
+    </>
+  );
+}
+
+function BlocsFixes({ blocs, etat, maj, lecture, erreurs, boutique, images, choisi, onChoisir, onChoisirPhotos, ouvrirOnglet }) {
   return (
     <ul className="ed-sections" aria-label="Blocs de la page">
       {blocs.map((bl) => {
@@ -500,7 +686,7 @@ export function Editeur({ etat, maj, erreurs, lecture, ctx, pages, page, onPage,
     );
   }
   return (
-    <Section id="sec-editeur" titre="Mise en page et textes" intro="Touchez une section, ici ou dans l’aperçu, pour changer ses textes, son style et ses photos. Glissez les sections pour changer leur ordre ; l’œil les masque.">
+    <Section id="sec-editeur" titre="Mise en page et textes" intro="Touchez une section, ici ou dans l’aperçu, pour changer ses textes, son style et ses photos. Glissez les sections pour changer leur ordre ; l’œil les masque. Sur chaque page, « Ajouter une section » propose les sections de l’accueil.">
       <div className="q-field ed-page">
         <label className="q-label" htmlFor="ed-page">
           Page
@@ -516,7 +702,7 @@ export function Editeur({ etat, maj, erreurs, lecture, ctx, pages, page, onPage,
       {slug === 'index' ? (
         <SectionsAccueil {...commun} offre={offre} heroes={heroes} heroModele={heroModele} choisi={choisi} onChoisir={onChoisir} />
       ) : (
-        <BlocsPage {...commun} blocs={blocsDePage(slug, { boutique, offre })} choisi={choisi} onChoisir={onChoisir} />
+        <SectionsPage {...commun} slug={slug} offre={offre} choisi={choisi} onChoisir={onChoisir} />
       )}
       <div className={`ed-section ed-site${site ? ' open' : ''}`}>
         <div className="ed-section-tete">

@@ -131,6 +131,53 @@ export function blocsDePage(slug, { boutique = false, offre = 'L’offre' } = {}
       return [];
   }
 }
+// ---------- Sections des autres pages ----------
+// Chaque page garde ses blocs fixes (« bloc ») ; on peut les ranger, masquer les secondaires et
+// ajouter les sections de l'accueil entre eux. L'en-tête reste en premier ; le cœur de la page
+// (la liste, la FAQ, les coordonnées) ne se masque pas.
+export const PAGES_MODULABLES = ['a-propos', 'services', 'boutique', 'faq', 'contact'];
+const COEUR = new Set(['tete', 'liste', 'faq', 'contact']);
+export const blocFixe = (s) => s?.t === 'bloc';
+export const blocMasquable = (s) => blocFixe(s) && !COEUR.has(s.id);
+export const listeDePage = (slug) => blocsDePage(slug).map((b) => ({ id: b.id, t: 'bloc', v: '' }));
+// Clé des photos d'une section ajoutée sur une page (les blocs fixes ont déjà les leurs)
+export const clePhotosPage = (id) => `p-${id}`;
+
+function nettoyerListePage(slug, brut, boutique) {
+  const defaut = listeDePage(slug);
+  if (!defaut.length || !Array.isArray(brut)) return null;
+  const fixes = new Map(defaut.map((b) => [b.id, b]));
+  const ids = new Set();
+  const out = [];
+  for (const s of brut.slice(0, 30)) {
+    if (!s || typeof s !== 'object') continue;
+    if (s.t === 'bloc') {
+      if (!fixes.has(s.id) || ids.has(s.id)) continue;
+      ids.add(s.id);
+      out.push({ id: s.id, t: 'bloc', v: '', ...(s.cache && !COEUR.has(s.id) ? { cache: true } : {}) });
+    } else if (s.t !== 'hero' && s.t !== 'stripes') {
+      const x = nettoyerSection(s, ids, boutique);
+      if (x && !fixes.has(x.id)) out.push(x);
+    }
+  }
+  // Un bloc fixe oublié revient à sa place d'origine ; l'en-tête reste en premier
+  defaut.forEach((b, i) => {
+    if (ids.has(b.id)) return;
+    const avant = defaut.slice(0, i).map((x) => x.id);
+    const k = out.reduce((pos, s, j) => (avant.includes(s.id) ? j + 1 : pos), 0);
+    out.splice(k, 0, b);
+  });
+  const tete = out.findIndex((s) => s.id === 'tete');
+  if (tete > 0) out.unshift(...out.splice(tete, 1));
+  return out;
+}
+export const memePage = (slug, l) => !l || (l.length === listeDePage(slug).length && l.every((s, i) => s.id === listeDePage(slug)[i].id && !s.cache));
+// Liste modifiée d'une page (null : celle d'origine)
+export function pageEditee(content, slug) {
+  const l = content?.edition?.pages?.[slug];
+  return Array.isArray(l) && l.length ? l : null;
+}
+
 // Réglages communs à tout le site (bas du panneau)
 export const BLOC_SITE = { id: 'site', label: 'Accroche et référencement Google', textes: ['accroche', 'seoTitle', 'seoDescription'] };
 
@@ -210,6 +257,13 @@ export function nettoyerEdition(brut, { boutique = false } = {}) {
     }
   }
   if (!out.accueil) out.pour = '';
+  if (e.pages && typeof e.pages === 'object') {
+    out.pages = {};
+    for (const slug of PAGES_MODULABLES) {
+      const l = nettoyerListePage(slug, e.pages[slug], boutique);
+      if (l) out.pages[slug] = l;
+    }
+  }
   return out;
 }
 
