@@ -60,7 +60,7 @@ function Bilan({ run }) {
   );
 }
 
-export default function Collecte({ onNouveauxSites }) {
+export default function Collecte({ onNouveauxSites, onVoir }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [formulaire, setFormulaire] = useState(false);
@@ -111,6 +111,18 @@ export default function Collecte({ onNouveauxSites }) {
     setMetiers(peuFournis.length ? peuFournis : METIERS_COLLECTE);
     setFormulaire(true);
   }
+  // « Reprendre » : le formulaire s'ouvre avec les réglages d'une collecte passée (à modifier si besoin)
+  function reprendre(c) {
+    setErr('');
+    const ms = (c.metiers || []).map((m) => (typeof m === 'string' ? m : m.metier)).filter((m) => METIERS_COLLECTE.includes(m));
+    setMetiers(ms.length ? METIERS_COLLECTE.filter((m) => ms.includes(m)) : METIERS_COLLECTE);
+    if (PAR_METIER_CHOIX.includes(c.parMetier)) setParMetier(c.parMetier);
+    setAngle(angleCollecte(c.angle) ? c.angle : '');
+    setSpecialite(c.specialite || '');
+    setConsigne(c.consigne || '');
+    setFormulaire(true);
+  }
+  const voir = (titre, filtre) => onVoir?.({ titre, ...filtre });
   const basculer = (m) => setMetiers((l) => (l.includes(m) ? l.filter((x) => x !== m) : METIERS_COLLECTE.filter((x) => x === m || l.includes(x))));
 
   async function lancer() {
@@ -152,6 +164,7 @@ export default function Collecte({ onNouveauxSites }) {
   const faits = run ? run.ajoutes + run.deja + run.ecartes : 0;
   const pct = run?.objectif ? Math.min(100, Math.round((run.ajoutes / run.objectif) * 100)) : 0;
   const nbCouverts = METIERS_COLLECTE.filter((m) => couverture[m] > 0).length;
+  const anciennes = (data?.historique || []).filter((h) => h.id !== run?.id);
 
   return (
     <section className="card collecte" aria-labelledby="collecte-titre">
@@ -194,6 +207,11 @@ export default function Collecte({ onNouveauxSites }) {
           {run.note && <p className="note small">{run.note}</p>}
           {faits > 0 || run.recherches.faites > 0 ? <Bilan run={run} /> : null}
           <div className="side-row">
+            {run.sitesIds?.length > 0 && (
+              <button type="button" className="btn-text small" onClick={() => voir('Collecte en cours', { ids: run.sitesIds, collecte: run.id })}>
+                Voir les {pluriel(run.sitesIds.length, 'site')} déjà ajoutés
+              </button>
+            )}
             {arret ? (
               <span className="small">
                 Arrêter la collecte ? Les sites déjà ajoutés restent dans la bibliothèque.{' '}
@@ -230,7 +248,43 @@ export default function Collecte({ onNouveauxSites }) {
           )}
           {run.recherche === 'memoire' && run.note && <p className="note small">{run.note}</p>}
           <Bilan run={run} />
+          <div className="side-row">
+            {run.sitesIds?.length > 0 && (
+              <button type="button" className="btn secondary small" onClick={() => voir(`Collecte du ${fmt(run.finLe || run.demandeLe)}`, { ids: run.sitesIds, collecte: run.id })}>
+                Voir les {pluriel(run.sitesIds.length, 'site')} de cette collecte
+              </button>
+            )}
+            <button type="button" className="btn-text small" onClick={() => reprendre(run)}>
+              Reprendre ces réglages
+            </button>
+          </div>
         </div>
+      )}
+
+      {!enCours && !formulaire && anciennes.length > 0 && (
+        <details className="collecte-detail small">
+          <summary>Collectes précédentes ({anciennes.length})</summary>
+          <ul>
+            {anciennes.map((h) => (
+              <li key={h.id}>
+                <strong>{fmt(h.finLe || h.demandeLe)}</strong>
+                <span className="muted">
+                  {' '}
+                  · {h.metiers?.length === 1 ? metierCourt(h.metiers[0]) : pluriel(h.metiers?.length || 0, 'métier')} · +{pluriel(h.ajoutes || 0, 'nouveau site', 'nouveaux sites')}
+                  {h.consigne ? ` · « ${h.consigne} »` : ''}
+                </span>{' '}
+                {h.ajoutes > 0 && (
+                  <button type="button" className="btn-text small" onClick={() => voir(`Collecte du ${fmt(h.finLe || h.demandeLe)}`, { collecte: h.id })}>
+                    Voir les sites
+                  </button>
+                )}{' '}
+                <button type="button" className="btn-text small" onClick={() => reprendre(h)}>
+                  Reprendre
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {dispo && !formulaire && !enCours && peuFournis.length > 0 && nbCouverts > 0 && (
