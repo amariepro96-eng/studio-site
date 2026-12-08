@@ -77,6 +77,17 @@ Garde-fous : coupée tant qu'elle n'est pas activée dans **Réglages** ; mentio
 
 Avec `DRIVE_WEBHOOK_URL` et `DRIVE_WEBHOOK_SECRET`, Studio Site range lui-même chaque dossier dans le Drive de l'agence, côté serveur et sans faire attendre personne : la ligne du tableau Suivi clients et la fiche brief (à la réception du questionnaire, puis à chaque génération si les réponses ont changé), les photos et le logo du client (`2-Photos et logo`), et le site en .zip (`3-Versions du site`) à chaque mise en ligne depuis le dossier, s'il a changé. Le bloc **Google Drive** du dossier montre ce qui est rangé, le lien du dossier, et renvoie ce qui manque après un échec. Rien ne part vers Drive depuis l'espace client. L'ancienne route publique `/api/drive` est fermée.
 
+### Identité de marque
+
+Dans le dossier d'un client, l'onglet **Identité** lance l'agent d'identité. Il suit le modèle d'un vrai dossier de marque (Viet Connect), en 12 éléments :
+
+1. Claude propose **3 logos** : un symbole dessiné, un cadre, la coupe du nom, 5 couleurs expliquées, les polices, un slogan. Un champ libre permet de l'orienter (« tons chauds », « pas de rond »).
+2. L'agence **retient un logo** et peut le retoucher : cadre, police, capitales, coupe du nom, couleurs, slogan.
+3. **Fabriquer les 12 éléments** produit une archive .zip d'une centaine de fichiers : logo principal, monogramme, versions large et haute (7 teintes, en SVG, PNG à fond transparent et PDF), motifs, palette (image, codes, nuancier .ase) et polices, charte graphique de 20 pages (PDF), 4 mises en situation, carte de visite prête pour l'imprimeur, fichiers d'origine, projet de contrat de cession des droits, modèles de devis et de facture.
+4. **Utiliser ce logo et cette couleur pour le site** les range dans le brief : la prochaine génération des modèles les reprend.
+
+Sans `ANTHROPIC_API_KEY`, l'agent montre 3 exemples tout faits, pour essayer le parcours. Les PDF et les images sortent du navigateur sans écran de l'agent d'inspiration, toutes sorties vers Internet coupées. Les polices (9 familles libres, licence SIL OFL) sont fournies avec l'application. Le contrat est un projet : le logo étant créé avec l'aide d'une IA, il est à faire relire par un juriste avant signature.
+
 ### Espace client
 
 Chaque site livré a son espace, ouvert depuis le dossier du client (bloc **Espace client**) :
