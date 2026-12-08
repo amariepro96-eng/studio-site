@@ -566,6 +566,13 @@ function FacturationResume({ rec }) {
   );
 }
 
+const ONGLETS = [
+  ['etape', 'Étape en cours'],
+  ['reponses', 'Réponses du client'],
+  ['facturation', 'Facturation'],
+  ['suivi', 'Rangement et historique'],
+];
+
 export default function ClientFile({ id, studioName }) {
   const [rec, setRec] = useState(null);
   const [settings, setSettings] = useState(null);
@@ -578,6 +585,8 @@ export default function ClientFile({ id, studioName }) {
   const [imgStatus, setImgStatus] = useState({ state: 'idle' });
   const [photoStatus, setPhotoStatus] = useState({ state: 'idle' });
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Onglet du dossier : etape (ce qu'il y a à faire), reponses, facturation, suivi
+  const [onglet, setOnglet] = useState('etape');
   const [confirmEssai, setConfirmEssai] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [origin, setOrigin] = useState('');
@@ -838,6 +847,14 @@ export default function ClientFile({ id, studioName }) {
   // Dossier d'essai ou client de démo (Atelier libre)
   const essai = Boolean(rec.essai || rec.demo);
 
+  // Remplir le brief, choisir les modèles ou générer : toujours dans le premier onglet
+  const actif = view === 'edit' || view === 'select' || gen ? 'etape' : onglet;
+  const choisirOnglet = (oid) => {
+    if (oid !== 'etape' && view === 'edit') return; // brief en cours de saisie : on reste dessus
+    if (oid !== 'etape' && view === 'select') setView(null);
+    setOnglet(oid);
+  };
+
   let panel;
   if (view === 'edit') {
     panel = (
@@ -1021,9 +1038,18 @@ export default function ClientFile({ id, studioName }) {
             </button>
           </div>
         )}
-        <div className={`file-grid${view === 'edit' || view === 'select' || (rec.status === 'generated' && !gen) || ['chosen', 'live'].includes(rec.status) ? ' wide' : ''}`}>
-          <div className="file-main">{panel}</div>
-          <aside className="file-side">
+        <div className="file-onglets" role="tablist" aria-label="Parties du dossier">
+          {ONGLETS.map(([oid, label]) => (
+            <button key={oid} type="button" role="tab" id={`onglet-${oid}`} aria-selected={actif === oid} aria-controls={`partie-${oid}`} onClick={() => choisirOnglet(oid)}>
+              {oid === 'etape' && ['chosen', 'live'].includes(rec.status) ? 'Le site' : label}
+            </button>
+          ))}
+        </div>
+        <div className="file-parties">
+          <div className="file-main" role="tabpanel" id="partie-etape" aria-labelledby="onglet-etape" hidden={actif !== 'etape'}>
+            {panel}
+          </div>
+          <div className="file-partie" role="tabpanel" id="partie-reponses" aria-labelledby="onglet-reponses" hidden={actif !== 'reponses'}>
             <section className="card side-card">
               <h2>Réponses du client</h2>
               <Answers rec={rec} srcOf={srcOf} />
@@ -1040,8 +1066,12 @@ export default function ClientFile({ id, studioName }) {
               )}
             </section>
             {!rec.demo && <InspirationDossier rec={rec} />}
+          </div>
+          <div className="file-partie" role="tabpanel" id="partie-facturation" aria-labelledby="onglet-facturation" hidden={actif !== 'facturation'}>
             <FacturationResume rec={rec} />
             <DevisAgence rec={rec} settings={settings} onRecord={(client) => pendingRef.current === 0 && setRec(client)} />
+          </div>
+          <div className="file-partie" role="tabpanel" id="partie-suivi" aria-labelledby="onglet-suivi" hidden={actif !== 'suivi'}>
             {essai ? (
               <section className="card side-card">
                 <h2>Google Drive</h2>
@@ -1099,7 +1129,7 @@ export default function ClientFile({ id, studioName }) {
                   </button>
                 ))}
             </section>
-          </aside>
+          </div>
         </div>
       </main>
     </div>

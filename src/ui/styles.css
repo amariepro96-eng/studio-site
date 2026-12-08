@@ -8524,3 +8524,49 @@ body:has(.ss.ag) {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Dossier client en onglets (agence)
+   ========================================================================== */
+.file-onglets {
+  display: flex;
+  gap: 4px;
+  margin: 26px 0 22px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.file-onglets::-webkit-scrollbar {
+  display: none;
+}
+.file-onglets button {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  padding: 10px 14px;
+  margin-bottom: -1px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.file-onglets button:hover {
+  color: var(--ink);
+}
+.file-onglets button[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 650;
+  border-bottom-color: var(--ink);
+}
+.file-partie {
+  display: grid;
+  gap: 16px;
+  max-width: 860px;
+}
+.file-partie[hidden],
+.file-parties > .file-main[hidden] {
+  display: none;
+}
