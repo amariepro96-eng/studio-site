@@ -92,7 +92,7 @@ export default function ProposalsApp({ id }) {
 
   if (error) {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <section className="public-card">
           <h1>Ce lien ne fonctionne pas</h1>
           <p className="lead">{error}</p>
@@ -102,14 +102,14 @@ export default function ProposalsApp({ id }) {
   }
   if (!data) {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <Spinner label="Ouverture de vos propositions…" />
       </ClientShell>
     );
   }
   if (!client.ready) {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <section className="public-card">
           <h1>Vos propositions arrivent bientôt</h1>
           <p className="lead">{owner} prépare les modèles de site pour {client.name}. Vous recevrez un message dès qu’ils seront prêts.</p>
@@ -125,7 +125,7 @@ export default function ProposalsApp({ id }) {
 
   if (client.status === 'live') {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <section className="public-card done">
           <span className="done-mark" aria-hidden="true">
             ✓
@@ -148,7 +148,7 @@ export default function ProposalsApp({ id }) {
 
   if (chosen && !changing) {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <section className="public-card done">
           <span className="done-mark" aria-hidden="true">
             ✓
@@ -177,7 +177,7 @@ export default function ProposalsApp({ id }) {
   }
 
   return (
-    <ClientShell studio={studio}>
+    <ClientShell studio={studio} dossier={id}>
       <section className="proposals">
         <div className="proposals-head">
           <h1>Vos propositions de site pour {client.name}</h1>

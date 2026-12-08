@@ -566,6 +566,13 @@ function FacturationResume({ rec }) {
   );
 }
 
+const ONGLETS = [
+  ['etape', 'Étape en cours'],
+  ['reponses', 'Réponses du client'],
+  ['facturation', 'Facturation'],
+  ['suivi', 'Rangement et historique'],
+];
+
 export default function ClientFile({ id, studioName }) {
   const [rec, setRec] = useState(null);
   const [settings, setSettings] = useState(null);
@@ -578,6 +585,8 @@ export default function ClientFile({ id, studioName }) {
   const [imgStatus, setImgStatus] = useState({ state: 'idle' });
   const [photoStatus, setPhotoStatus] = useState({ state: 'idle' });
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Onglet du dossier : etape (ce qu'il y a à faire), reponses, facturation, suivi
+  const [onglet, setOnglet] = useState('etape');
   const [confirmEssai, setConfirmEssai] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [origin, setOrigin] = useState('');
@@ -829,14 +838,22 @@ export default function ClientFile({ id, studioName }) {
   }
 
   const name = rec.brief?.businessName || rec.name;
-  const qLink = `${origin}/questionnaire/${id}`;
-  const pLink = `${origin}/propositions/${id}`;
+  // Lien unique du client : son dossier, qui mène au questionnaire, aux modèles et à son espace
+  const cLink = `${origin}/client/${id}`;
   const owner = settings?.ownerName || '';
-  const qText = `Bonjour,\n\nPour créer le site de ${name}, voici votre questionnaire :\n${qLink}\n\nComptez une dizaine de minutes. Vos réponses sont enregistrées à chaque étape : vous pouvez vous arrêter et reprendre plus tard avec le même lien. Pensez à préparer votre logo et quelques photos (votre lieu, votre équipe, vos réalisations).\n\nÀ bientôt,\n${owner}`;
-  const pText = `Bonjour,\n\nVos propositions de site pour ${name} sont prêtes :\n${pLink}\n\nOuvrez chaque modèle en grand, parcourez ses pages, puis choisissez celui que vous préférez. Vous pouvez ajouter un commentaire avec votre choix.\n\nÀ bientôt,\n${owner}`;
+  const qText = `Bonjour,\n\nPour créer le site de ${name}, voici votre lien personnel, avec votre questionnaire :\n${cLink}\n\nComptez une dizaine de minutes. Vos réponses sont enregistrées à chaque étape : vous pouvez vous arrêter et reprendre plus tard avec le même lien. Gardez-le : il vous servira à chaque étape. Pensez à préparer votre logo et quelques photos (votre lieu, votre équipe, vos réalisations).\n\nÀ bientôt,\n${owner}`;
+  const pText = `Bonjour,\n\nVos propositions de site pour ${name} sont prêtes, sur votre lien personnel :\n${cLink}\n\nOuvrez chaque modèle en grand, parcourez ses pages, puis choisissez celui que vous préférez. Vous pouvez ajouter un commentaire avec votre choix.\n\nÀ bientôt,\n${owner}`;
   const stage = stageOf(rec.status);
   // Dossier d'essai ou client de démo (Atelier libre)
   const essai = Boolean(rec.essai || rec.demo);
+
+  // Remplir le brief, choisir les modèles ou générer : toujours dans le premier onglet
+  const actif = view === 'edit' || view === 'select' || gen ? 'etape' : onglet;
+  const choisirOnglet = (oid) => {
+    if (oid !== 'etape' && view === 'edit') return; // brief en cours de saisie : on reste dessus
+    if (oid !== 'etape' && view === 'select') setView(null);
+    setOnglet(oid);
+  };
 
   let panel;
   if (view === 'edit') {
@@ -909,7 +926,7 @@ export default function ClientFile({ id, studioName }) {
         <p className="muted">
           {rec.qStep > 0 ? `Le client a commencé : étape ${Math.min(rec.qStep + 1, 7)} sur 7, dernière activité ${timeAgo(rec.updatedAt)}.` : 'Il répond depuis son téléphone ou son ordinateur. Vous êtes prévenu ici dès qu’il a terminé.'}
         </p>
-        <SendBox link={qLink} text={qText} contact={rec.contact} subject={`Votre site internet : le questionnaire`} openLabel="Voir le questionnaire" />
+        <SendBox link={cLink} text={qText} contact={rec.contact} subject={`Votre site internet : le questionnaire`} openLabel="Voir sa page" />
         <div className="panel-foot">
           <span className="muted">Vous avez ses infos sous la main ?</span>
           <button
@@ -974,7 +991,7 @@ export default function ClientFile({ id, studioName }) {
         <p className="muted">
           {plural(pickedModels.length, 'modèle retenu', 'modèles retenus')} : {pickedModels.map(archName).join(', ')}. Sélection validée {timeAgo(rec.proposedAt)}. Le client choisit depuis sa page, et vous le voyez ici.
         </p>
-        <SendBox link={pLink} text={pText} contact={rec.contact} subject={`Votre site internet : vos propositions`} openLabel="Voir sa page" />
+        <SendBox link={cLink} text={pText} contact={rec.contact} subject={`Votre site internet : vos propositions`} openLabel="Voir sa page" />
         <div className="panel-foot">
           <button type="button" className="btn secondary small" onClick={() => setView('select')}>
             Modifier la sélection
@@ -1021,9 +1038,18 @@ export default function ClientFile({ id, studioName }) {
             </button>
           </div>
         )}
-        <div className={`file-grid${view === 'edit' || view === 'select' || (rec.status === 'generated' && !gen) || ['chosen', 'live'].includes(rec.status) ? ' wide' : ''}`}>
-          <div className="file-main">{panel}</div>
-          <aside className="file-side">
+        <div className="file-onglets" role="tablist" aria-label="Parties du dossier">
+          {ONGLETS.map(([oid, label]) => (
+            <button key={oid} type="button" role="tab" id={`onglet-${oid}`} aria-selected={actif === oid} aria-controls={`partie-${oid}`} onClick={() => choisirOnglet(oid)}>
+              {oid === 'etape' && ['chosen', 'live'].includes(rec.status) ? 'Le site' : label}
+            </button>
+          ))}
+        </div>
+        <div className="file-parties">
+          <div className="file-main" role="tabpanel" id="partie-etape" aria-labelledby="onglet-etape" hidden={actif !== 'etape'}>
+            {panel}
+          </div>
+          <div className="file-partie" role="tabpanel" id="partie-reponses" aria-labelledby="onglet-reponses" hidden={actif !== 'reponses'}>
             <section className="card side-card">
               <h2>Réponses du client</h2>
               <Answers rec={rec} srcOf={srcOf} />
@@ -1040,8 +1066,12 @@ export default function ClientFile({ id, studioName }) {
               )}
             </section>
             {!rec.demo && <InspirationDossier rec={rec} />}
+          </div>
+          <div className="file-partie" role="tabpanel" id="partie-facturation" aria-labelledby="onglet-facturation" hidden={actif !== 'facturation'}>
             <FacturationResume rec={rec} />
             <DevisAgence rec={rec} settings={settings} onRecord={(client) => pendingRef.current === 0 && setRec(client)} />
+          </div>
+          <div className="file-partie" role="tabpanel" id="partie-suivi" aria-labelledby="onglet-suivi" hidden={actif !== 'suivi'}>
             {essai ? (
               <section className="card side-card">
                 <h2>Google Drive</h2>
@@ -1099,7 +1129,7 @@ export default function ClientFile({ id, studioName }) {
                   </button>
                 ))}
             </section>
-          </aside>
+          </div>
         </div>
       </main>
     </div>

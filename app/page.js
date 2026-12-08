@@ -3,7 +3,8 @@ import { getSettings } from '../src/server/store.js';
 
 export const dynamic = 'force-dynamic';
 
-// Accueil : oriente les clients vers leur lien personnel, et l'agence vers son espace
+// Accueil : vitrine pour les visiteurs et les clients. L'agence ouvre son appli par /agence
+// (ou par l'icône installée) : aucun lien vers elle ici.
 export default async function Home() {
   let s = { studioName: process.env.NEXT_PUBLIC_APP_NAME || 'Studio Site', ownerName: '', email: '', phone: '' };
   try {
@@ -25,11 +26,8 @@ export default async function Home() {
         </ol>
         <div className="home-note">
           <h2>Vous avez reçu un lien ?</h2>
-          <p>Ouvrez-le directement depuis le message reçu : il mène à votre questionnaire ou à vos propositions, et à rien d’autre.</p>
+          <p>Ouvrez-le directement depuis le message reçu : il mène à votre dossier, avec votre questionnaire, vos modèles et votre espace.</p>
         </div>
-        <p className="home-agency">
-          <a href="/agence">Espace agence</a>
-        </p>
       </section>
     </ClientShell>
   );

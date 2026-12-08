@@ -84,7 +84,7 @@ export default function QuestionnaireApp({ id }) {
   const studio = data?.studio;
   if (error) {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <section className="public-card">
           <h1>Ce lien ne fonctionne pas</h1>
           <p className="lead">{error}</p>
@@ -94,7 +94,7 @@ export default function QuestionnaireApp({ id }) {
   }
   if (!data || !brief) {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <Spinner label="Ouverture de votre questionnaire…" />
       </ClientShell>
     );
@@ -104,7 +104,7 @@ export default function QuestionnaireApp({ id }) {
   const owner = studio?.ownerName || 'Votre interlocuteur';
   if (client.proposalsReady) {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <section className="public-card">
           <h1>Vos propositions sont prêtes</h1>
           <p className="lead">{owner} a sélectionné plusieurs modèles de site pour {client.brief?.businessName || client.name}.</p>
@@ -117,14 +117,14 @@ export default function QuestionnaireApp({ id }) {
   }
   if (!client.editable) {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <Done studio={studio} client={client} />
       </ClientShell>
     );
   }
   if (!editing) {
     return (
-      <ClientShell studio={studio}>
+      <ClientShell studio={studio} dossier={id}>
         <Done studio={studio} client={client} onEdit={() => setEditing(true)} />
       </ClientShell>
     );
@@ -140,7 +140,7 @@ export default function QuestionnaireApp({ id }) {
   );
 
   return (
-    <ClientShell studio={studio}>
+    <ClientShell studio={studio} dossier={id}>
       <ClientStepper
         brief={brief}
         setBrief={setBrief}
