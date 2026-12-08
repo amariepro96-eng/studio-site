@@ -1,11 +1,12 @@
-// Agent d'identité : 3 directions de marque proposées par l'IA, choix et retouches de l'agence,
-// puis fabrication des 12 éléments du dossier de marque (archive .zip à remettre au client).
+// Agent d'identité : 3 logos proposés par le graphiste IA, retouches de l'agence, envoi de la
+// sélection au client (qui demande ses corrections et valide sur sa page), puis fabrication des
+// 12 éléments du dossier de marque (archive .zip à remettre au client).
 import { route, ok, fail, readBody, memeOrigine } from '../../../../../../src/server/http.js';
-import { getClient, updateClient, getSettings, saveImage, saveFichierIdentite, readFichierIdentite, fichierIdentiteValide } from '../../../../../../src/server/store.js';
+import { getClient, updateClient, saveImage, readFichierIdentite, StoreError } from '../../../../../../src/server/store.js';
 import { rateLimited, clientIp } from '../../../../../../src/server/config.js';
 import { proposerDirections, avecTraces, IdentiteError } from '../../../../../../src/server/identiteIa.js';
-import { fabriquerKit } from '../../../../../../src/server/identiteKit.js';
-import { normaliserDirection, ETAPES_IDENTITE } from '../../../../../../src/engine/identite.js';
+import { fabriquerEtRanger } from '../../../../../../src/server/identiteDossier.js';
+import { normaliserDirection } from '../../../../../../src/engine/identite.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,8 +32,8 @@ export const POST = route(
       try {
         const res = await proposerDirections(rec, { remarque });
         const client = await updateClient(id, (r) => {
-          r.identite = { ...(r.identite || {}), propositions: res.directions, source: res.source, proposeLe: new Date().toISOString(), remarque, choix: null };
-          journal(r, res.source === 'ia' ? `Identité : ${res.directions.length} logos proposés par l’IA` : 'Identité : 3 exemples de logos (pas de clé Claude)');
+          r.identite = { ...(r.identite || {}), propositions: res.directions, source: res.source, relu: Boolean(res.relu), proposeLe: new Date().toISOString(), remarque, choix: null, client: null };
+          journal(r, res.source === 'ia' ? `Identité : ${res.directions.length} logos proposés par le graphiste IA${res.relu ? ', relus et corrigés' : ' (relecture non faite)'}` : 'Identité : 3 exemples de logos (pas de clé Claude)');
           return r;
         });
         return ok({ client });
@@ -40,6 +41,18 @@ export const POST = route(
         if (e instanceof IdentiteError) return fail(e.status, e.message, e.code);
         throw e;
       }
+    }
+
+    // La sélection part chez le client : il la verra sur sa page, pourra demander des corrections et valider
+    if (action === 'envoyer') {
+      if (!idt.propositions?.length) return fail(400, 'Demande d’abord des logos.', 'no_props');
+      const client = await updateClient(id, (r) => {
+        const avant = r.identite?.client || {};
+        r.identite = { ...r.identite, client: { envoyeLe: new Date().toISOString(), etat: 'envoye', corrections: 0, echanges: avant.echanges || [] } };
+        journal(r, avant.envoyeLe ? 'Identité : sélection de logos rouverte pour le client' : 'Identité : sélection de logos prête pour le client');
+        return r;
+      });
+      return ok({ client });
     }
 
     const index = Number(body?.index);
@@ -88,26 +101,14 @@ export const POST = route(
       const choisie = idt.propositions?.[idt.choix];
       if (!choisie) return fail(400, 'Choisis d’abord un logo.', 'no_choice');
       if (rateLimited('identite-kit:' + clientIp(req), 30)) return fail(429, 'Trop de fabrications : réessaie dans une heure.', 'rate');
-      const settings = await getSettings();
-      let kit;
+      let client;
       try {
-        kit = await fabriquerKit(rec, choisie, { studio: settings.studioName, responsable: settings.ownerName });
+        client = await fabriquerEtRanger(id, rec, choisie);
       } catch (e) {
+        if (e instanceof StoreError) throw e;
         console.error('[identite] fabrication', e?.name, String(e?.message || '').slice(0, 300));
         return fail(502, 'La fabrication du dossier a échoué (le navigateur du serveur n’a pas démarré ou a été interrompu). Réessaie.', 'kit_failed');
       }
-      await saveFichierIdentite(id, 'kit.zip', kit.zip, 'application/zip');
-      const apercus = [];
-      for (const [nom, f] of Object.entries(kit.apercus)) {
-        if (!fichierIdentiteValide(nom)) continue;
-        await saveFichierIdentite(id, nom, f.buffer, f.type);
-        apercus.push(nom);
-      }
-      const client = await updateClient(id, (r) => {
-        r.identite = { ...r.identite, kit: { le: new Date().toISOString(), direction: choisie.nom, fichiers: kit.fichiers, taille: kit.zip.length, nomZip: kit.nomZip, pagesCharte: kit.pagesCharte, apercus, exemple: Boolean(choisie.exemple) } };
-        journal(r, `Identité : dossier de marque fabriqué (${ETAPES_IDENTITE.length} éléments, ${kit.fichiers} fichiers)`);
-        return r;
-      });
       return ok({ client });
     }
 

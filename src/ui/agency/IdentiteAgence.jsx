@@ -1,13 +1,15 @@
 'use client';
 // Identité de marque, vue du dossier : l'IA propose 3 logos, l'agence en retient un, le retouche,
 // puis fait fabriquer les 12 éléments du dossier de marque (archive à remettre au client).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import SendBox from './SendBox.jsx';
 import { Spinner } from '../Chrome.jsx';
 import { ETAPES_IDENTITE, CADRES, POLICES_TITRE, logoSvg, principale, controlesDirection, fondPour } from '../../engine/identite.js';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '');
 const poids = (n) => (n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' Mo' : Math.round(n / 1024) + ' Ko');
+const MAX = 6;
 const NOMS_CADRE = { ovale: 'Ovale', cercle: 'Rond', carre: 'Carré arrondi', ecusson: 'Écusson', aucun: 'Sans cadre' };
 
 // Le dessin vient du serveur, déjà nettoyé (formes simples, aucune balise active)
@@ -94,6 +96,9 @@ export default function IdentiteAgence({ rec, onRecord }) {
   const props = idt.propositions || [];
   const choisie = Number.isInteger(idt.choix) ? props[idt.choix] : null;
   const kit = idt.kit;
+  const suivi = idt.client;
+  const [origine, setOrigine] = useState('');
+  useEffect(() => setOrigine(window.location.origin), []);
   const nom = rec.brief?.businessName || rec.name;
   const lien = (f) => `/api/agence/clients/${rec.id}/identite?f=${encodeURIComponent(f)}${kit?.le ? `&v=${encodeURIComponent(kit.le)}` : ''}`;
 
@@ -117,7 +122,7 @@ export default function IdentiteAgence({ rec, onRecord }) {
       <section className="card side-card">
         <h2>Identité de marque</h2>
         <p className="muted small">
-          L’agent crée pour {nom || 'ce client'} un dossier de marque complet, en 12 éléments : logo, monogramme, versions large et haute, motif, couleurs et écritures, charte de 20 pages, mises en situation, carte de visite, fichiers d’origine, projet de contrat, modèles de devis et de facture.
+          Le graphiste de l’agence (une IA formée au métier de graphiste spécialiste du logo, niveau 15 ans d’expérience) crée pour {nom || 'ce client'} un dossier de marque complet, en 12 éléments : logo, monogramme, versions large et haute, motif, couleurs et écritures, charte de 20 pages, mises en situation, carte de visite, fichiers d’origine, projet de contrat, modèles de devis et de facture.
         </p>
         {!nom ? (
           <p className="side-note">Il manque le nom de l’entreprise : remplis d’abord le brief.</p>
@@ -129,11 +134,11 @@ export default function IdentiteAgence({ rec, onRecord }) {
             </label>
             <div className="row-actions">
               <button type="button" className={`btn ${props.length ? 'secondary' : 'primary'} small`} disabled={Boolean(busy)} onClick={() => appel('proposer', { action: 'proposer', remarque })}>
-                {busy === 'proposer' ? 'L’IA dessine…' : props.length ? 'Demander 3 autres logos' : 'Proposer 3 logos'}
+                {busy === 'proposer' ? 'Le graphiste dessine…' : props.length ? 'Demander 3 autres logos' : 'Proposer 3 logos'}
               </button>
               {busy === 'proposer' && <Spinner />}
             </div>
-            {busy === 'proposer' && <p className="muted small">Compte une à deux minutes. Tu peux rester sur cette page.</p>}
+            {busy === 'proposer' && <p className="muted small">Il dessine 4 esquisses, les regarde, corrige celles qui ont un défaut et garde les 3 meilleures. Compte deux à quatre minutes.</p>}
           </>
         )}
         {err && (
@@ -141,12 +146,13 @@ export default function IdentiteAgence({ rec, onRecord }) {
             {err}
           </p>
         )}
+        {idt.source === 'ia' && props.length > 0 && !idt.relu && <p className="side-note">Le graphiste n’a pas pu relire ses dessins cette fois (panne passagère) : ils sont montrés tels quels. Tu peux en redemander.</p>}
         {idt.source === 'exemple' && props.length > 0 && <p className="side-note">Ce sont 3 exemples tout faits, pas des créations pour ce client : la clé Claude (ANTHROPIC_API_KEY) n’est pas réglée.</p>}
       </section>
 
       {props.length > 0 && (
         <section className="card side-card">
-          <h2>1. Choisis un logo</h2>
+          <h2>1. Les logos du graphiste</h2>
           <div className="idt-props">
             {props.map((c, i) => {
               const P = principale(c);
@@ -168,6 +174,12 @@ export default function IdentiteAgence({ rec, onRecord }) {
                   </div>
                   <h3>{c.nom}</h3>
                   <p className="small">{c.idee}</p>
+                  {c.relu && (
+                    <p className="idt-avis small">
+                      <b>Avis du graphiste : {String(c.note).replace('.', ',')}/10.</b> {c.avis}
+                      {c.corrige ? ' Dessin corrigé après relecture.' : ''}
+                    </p>
+                  )}
                   <p className="muted small">
                     {c.polices.titre}
                     {c.polices.texte !== c.polices.titre ? ` et ${c.polices.texte}` : ''}
@@ -189,9 +201,59 @@ export default function IdentiteAgence({ rec, onRecord }) {
         </section>
       )}
 
+      {props.length > 0 && (
+        <section className="card side-card">
+          <h2>2. Fais choisir le client</h2>
+          {!suivi?.envoyeLe ? (
+            <>
+              <p className="muted small">Le client reçoit un lien. Il y voit les 3 logos, peut demander une correction avec ses mots (le graphiste la fait aussitôt, {MAX} fois au plus) et valide celui qui lui plaît. Dès qu’il valide, le dossier de marque se fabrique tout seul.</p>
+              <button type="button" className="btn primary small" disabled={Boolean(busy)} onClick={() => appel('envoyer', { action: 'envoyer' })}>
+                Préparer l’envoi au client
+              </button>
+            </>
+          ) : (
+            <>
+              <p className={suivi.etat === 'attente' ? 'q-error' : 'side-note'}>
+                {suivi.etat === 'valide'
+                  ? `Le client a validé le logo « ${choisie?.nom || ''} » le ${fmt(suivi.valideLe)}.`
+                  : suivi.etat === 'attente'
+                    ? 'Le client attend une correction que le graphiste n’a pas pu faire seul : retouche le logo à la main ci-dessus, puis rouvre la sélection.'
+                    : `Sélection prête pour le client depuis le ${fmt(suivi.envoyeLe)}. ${suivi.corrections || 0} correction${(suivi.corrections || 0) > 1 ? 's' : ''} demandée${(suivi.corrections || 0) > 1 ? 's' : ''}.`}
+              </p>
+              {suivi.etat !== 'valide' && origine && (
+                <SendBox
+                  link={`${origine}/identite/${rec.id}`}
+                  contact={rec.contact}
+                  subject={`Vos logos pour ${nom}`}
+                  openLabel="Voir la page du client"
+                  text={`Bonjour,\n\nVos propositions de logo sont prêtes. Vous pouvez les voir ici :\n${origine}/identite/${rec.id}\n\nSi l’un vous plaît presque, demandez une correction directement sur la page. Quand un logo vous convient, validez-le : nous préparons alors tout votre dossier de marque.\n\nÀ bientôt`}
+                />
+              )}
+              {(suivi.etat === 'valide' || suivi.etat === 'attente') && (
+                <button type="button" className="btn secondary small" disabled={Boolean(busy)} onClick={() => appel('envoyer', { action: 'envoyer' })}>
+                  Rouvrir la sélection pour le client
+                </button>
+              )}
+              {(suivi.echanges || []).length > 0 && (
+                <ol className="idt-echanges">
+                  {suivi.echanges.map((x, k) => (
+                    <li key={k} className={x.qui}>
+                      <b>{x.qui === 'client' ? 'Le client' : 'Le graphiste'}</b> <span className="muted small">{fmt(x.le)}, {x.logo}</span>
+                      <br />
+                      {x.texte}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
       {choisie && (
         <section className="card side-card">
-          <h2>2. Fais fabriquer le dossier</h2>
+          <h2>3. Le dossier se fabrique</h2>
+          <p className="muted small">Automatique dès que le client valide. Tu peux aussi le lancer toi-même, sans attendre le client.</p>
           <div className="idt-teintes">
             {[{ hex: '#111111' }, { hex: '#FFFFFF' }, ...choisie.couleurs].map((t, i) => (
               <Logo key={i} c={choisie} couleur={t.hex} fond={fondPour(choisie, t.hex)} hauteur={70} />
@@ -210,7 +272,7 @@ export default function IdentiteAgence({ rec, onRecord }) {
 
       {kit && (
         <section className="card side-card">
-          <h2>3. Le dossier de marque</h2>
+          <h2>4. Le dossier de marque</h2>
           <p className="muted small">
             Fabriqué le {fmt(kit.le)} : {kit.fichiers} fichiers, {poids(kit.taille)}.{kit.exemple ? ' Fait à partir d’un exemple, pas d’une création pour ce client.' : ''}
           </p>

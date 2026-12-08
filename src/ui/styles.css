@@ -8809,3 +8809,58 @@ body:has(.ss.ag) {
   font-size: 0.9rem;
   line-height: 1.7;
 }
+.idt-avis {
+  background: var(--paper, #f5f5f2);
+  border-left: 3px solid var(--accent);
+  padding: 8px 10px;
+  border-radius: 4px;
+}
+.idt-echanges {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  font-size: 0.92rem;
+}
+.idt-echanges li {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--paper);
+}
+.idt-echanges li.graphiste {
+  border-left: 3px solid var(--accent);
+}
+.idt-page > header {
+  display: grid;
+  gap: 10px;
+}
+.idt-page .idt-props {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+.idt-client {
+  background: var(--sheet);
+  padding: 16px;
+}
+.idt-demande {
+  display: grid;
+  gap: 8px;
+}
+.idt-demande textarea {
+  font: inherit;
+  padding: 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.idt-confirme {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--paper);
+}
+.idt-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 20px;
+}

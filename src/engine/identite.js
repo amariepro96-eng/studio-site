@@ -350,6 +350,8 @@ export function normaliserDirection(d, brief = {}) {
     couleurs,
     slogan: S(d?.slogan, 90),
     ...(d?.exemple ? { exemple: true } : {}),
+    // Relecture du graphiste : note sur 10, avis, dessin corrigé ou non
+    ...(d?.relu ? { relu: true, note: Math.max(0, Math.min(10, N(d.note))), avis: S(d.avis, 400), ...(d.corrige ? { corrige: true } : {}) } : {}),
     ...(d?.traces ? { traces: d.traces } : {}),
   };
 }
