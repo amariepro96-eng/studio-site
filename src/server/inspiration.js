@@ -89,7 +89,12 @@ function erreurClaude(e, quoi) {
   const status = e?.status;
   const message = String(e?.message || '');
   console.error('[inspiration]', quoi, status || '-', message.slice(0, 300));
-  if (status === 401 || status === 403) return new InspirationError('La clé Claude a été refusée par Anthropic (ANTHROPIC_API_KEY).', 'auth');
+  // Ce que dit Anthropic lui-même (jamais la clé) : permet de savoir quoi réparer sans ouvrir les journaux
+  const detail = String(e?.error?.error?.message || '').replace(/sk-ant-[\w-]+/g, 'sk-ant-…').slice(0, 160);
+  const suite = detail ? ` Détail : ${detail}` : '';
+  if (/workspace/i.test(message)) return new InspirationError('La clé Claude n’est rattachée à aucun workspace : recréez-la en choisissant un workspace, ou ajoutez ANTHROPIC_WORKSPACE_ID dans Vercel.' + suite, 'auth');
+  if (status === 401) return new InspirationError('La clé Claude n’est plus valable (supprimée, désactivée ou mal copiée) : créez-en une nouvelle sur platform.claude.com et collez-la dans Vercel (ANTHROPIC_API_KEY), puis redéployez.' + suite, 'auth');
+  if (status === 403) return new InspirationError('La clé Claude est reconnue, mais Anthropic lui refuse cette demande (droits de la clé ou du workspace).' + suite, 'auth');
   if (status === 400 && /credit|balance|billing/i.test(message)) return new InspirationError('Le crédit API Claude est épuisé : l’agent reprendra au prochain essai.', 'credit');
   if (status === 404) return new InspirationError('Le modèle Claude configuré est introuvable (CLAUDE_MODEL).', 'model');
   if (status === 429 || status === 529 || status === 503 || status === 500) return new InspirationError('Claude est momentanément surchargé.', 'overloaded');
