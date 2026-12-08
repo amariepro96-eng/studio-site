@@ -34,8 +34,9 @@ export function nextAction(rec) {
   }
 }
 
-// Formules vendues (grille tarifaire)
-export const FORMULES = ['Essentiel', 'Pro', 'Boutique', 'Zéro apport'];
+// Formules vendues (grille tarifaire du 08/12/2026) : premier site, refonte, boutique Shopify, identité complète.
+// Un dossier créé avant garde son ancienne formule (Essentiel, Pro, Boutique, Zéro apport) tant qu'on ne la change pas.
+export const FORMULES = ['Site Essentiel', 'Site Renouveau', 'Boutique Shopify', 'Pack Lancement'];
 
 export const MIN_PICK = 2;
 export const MAX_PICK = 5;
