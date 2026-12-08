@@ -191,6 +191,53 @@ export const SPECIALITES = {
 };
 export const METIERS_COLLECTE = Object.keys(SPECIALITES);
 
+// Consigne libre de l'agence pour orienter une collecte (« fleuriste à Lyon, style épuré, comme
+// exemple.fr ») : le métier, le style, la ville, des sites précis… Nettoyée et raccourcie.
+export const CONSIGNE_MAX = 300;
+export const nettoyerConsigne = (t) =>
+  String(t || '')
+    .replace(/[<>{}[\]`"\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, CONSIGNE_MAX);
+
+// Mots qui font reconnaître un métier dans une consigne (en plus de ses spécialités)
+const MOTS_METIER = {
+  restaurant: ['restaurant', 'resto', 'cafe', 'bistro', 'brasserie', 'pizza', 'traiteur', 'bar ', 'cuisine', 'chef'],
+  boulangerie: ['boulang', 'patisser', 'chocolat', 'epicerie', 'fromage', 'cave a vin', 'caviste', 'glace'],
+  commerce: ['boutique', 'magasin', 'fleur', 'librair', 'concept store', 'deco', 'papeterie', 'jouet'],
+  beaute: ['coiff', 'barbier', 'beaute', 'esthetique', 'ongle', 'manucure', 'spa ', 'tatou', 'maquill'],
+  sante: ['osteo', 'kine', 'psy', 'naturo', 'sophro', 'dentiste', 'dentaire', 'dieteti', 'medecin', 'infirmi', 'therapeut', 'massage', 'bien-etre'],
+  sport: ['sport', 'coach', 'yoga', 'pilates', 'boxe', 'fitness', 'escalade', 'danse', 'tennis', 'crossfit'],
+  artisan: ['artisan', 'plomb', 'electricien', 'menuis', 'ebeniste', 'paysag', 'couvreur', 'peintre', 'serrur', 'macon', 'batiment', 'charpent', 'carrel'],
+  conseil: ['conseil ', 'consultant', 'agence de communication', 'recrutement', 'traduct', 'coaching pro'],
+  immobilier: ['immobili', 'agence immo', 'home staging', 'location saisonniere'],
+  juridique: ['avocat', 'notaire', 'comptab', 'patrimoine', 'courtier', 'huissier', 'juriste'],
+  photo: ['photo', 'video', 'illustrat', 'graphiste', 'designer', 'studio de design'],
+  mode: ['bijou', 'vetement', 'mode ', 'maroquin', 'opticien', 'lunette', 'friperie', 'couture', 'createur', 'creatrice'],
+  tech: ['logiciel', 'saas', 'application', 'startup', 'start-up', 'appli'],
+  education: ['ecole', 'cours', 'formation', 'auto-ecole', 'professeur', 'atelier creatif', 'soutien scolaire'],
+  evenementiel: ['mariage', 'wedding', 'evenement', 'reception', 'dj ', 'seminaire'],
+  tourisme: ['hotel', 'gite', 'chambre d', 'camping', 'tourisme', 'guide', 'hebergement'],
+  auto: ['garage', 'carross', 'automobile', 'voiture', 'moto', 'controle technique', 'pneu'],
+  association: ['association', 'club', 'mairie', 'commune', 'festival', 'office de tourisme'],
+};
+const sansAccents = (t) => ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, ' ') + ' ';
+
+// Le métier que la consigne nomme (le plus de mots reconnus), ou '' : sert quand aucun métier n'est coché
+export function metierDeConsigne(texte) {
+  const t = sansAccents(String(texte || '').replace(/\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,24}\S*/gi, ' '));
+  let meilleur = '';
+  let score = 0;
+  for (const m of METIERS_COLLECTE) {
+    // Un mot se reconnaît en début de mot (« coiff » dans « coiffeur ») ; un espace final l'exige entier
+    const mots = [...(MOTS_METIER[m] || []), ...(SPECIALITES[m] || [])].map((x) => ' ' + sansAccents(x).trim() + (x.endsWith(' ') ? ' ' : ''));
+    const n = mots.filter((x) => x.trim() && t.includes(x)).length;
+    if (n > score) [meilleur, score] = [m, n];
+  }
+  return meilleur;
+}
+
 export const ANGLES_COLLECTE = [
   { id: 'france', label: 'France', france: true, consigne: 'Des entreprises indépendantes en France, dans des villes et régions variées (pas seulement Paris).' },
   { id: 'galeries', label: 'Galeries de design', consigne: 'Les sites de ce métier mis en avant par les galeries de sites remarquables (Awwwards, Siteinspire, Land-book, Godly, One Page Love, Lapa Ninja, Minimal Gallery, Httpster…). Donne l’adresse du site de l’entreprise, pas celle de la galerie.' },
@@ -211,11 +258,12 @@ export const angleCollecte = (id) => ANGLES_COLLECTE.find((a) => a.id === id) ||
 export const PAR_METIER_CHOIX = [3, 5, 10];
 
 // Ce que cherche la n-ième collecte d'un métier : spécialité et angle tournent (2 cycles de longueurs différentes)
-export function planCollecte(metier, rang = 0, { angle = '', specialite = '' } = {}) {
+// Avec une consigne de l'agence, pas de spécialité tirée au sort : la consigne dit ce qu'on cherche.
+export function planCollecte(metier, rang = 0, { angle = '', specialite = '', consigne = '' } = {}) {
   const specs = SPECIALITES[metier] || [];
   const r = Math.max(0, Math.floor(Number(rang) || 0));
   return {
-    specialite: String(specialite || '').trim().slice(0, 60) || specs[r % (specs.length || 1)] || '',
+    specialite: String(specialite || '').trim().slice(0, 60) || (consigne ? '' : specs[r % (specs.length || 1)] || ''),
     angle: angleCollecte(angle)?.id || ANGLES_COLLECTE[r % ANGLES_COLLECTE.length].id,
   };
 }

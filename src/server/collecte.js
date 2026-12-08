@@ -12,7 +12,7 @@ import { getCollecte, updateCollecte, getInspirationIndex, getFicheSite } from '
 import { signer } from './securite.js';
 import { VisiteError } from './navigateur.js';
 import { InspirationError, inspirationDisponible, rechercherPourCollecte, traiterSite, siteIdDe, ajouterMetier, completerMesures } from './inspiration.js';
-import { METIERS_COLLECTE, PAR_METIER_CHOIX, ANGLES_COLLECTE, planCollecte, angleCollecte, domaineDe } from '../engine/inspiration.js';
+import { METIERS_COLLECTE, PAR_METIER_CHOIX, ANGLES_COLLECTE, planCollecte, angleCollecte, domaineDe, nettoyerConsigne, metierDeConsigne, adressesDansTexte, estUnSiteEntreprise } from '../engine/inspiration.js';
 
 export const OUVRIERS = 3;
 // Sites de réserve par métier, visités seulement pour compenser des sites écartés ou déjà connus
@@ -46,8 +46,9 @@ const FINIS = ['ajoute', 'deja', 'ecarte', 'inutile'];
 // ---------- Règles de partage du travail (pures, testables) ----------
 // L'objectif compte les sites NOUVEAUX : un site déjà connu (vu pour un autre métier) reçoit juste ce
 // métier en plus, sans compter
+// (les sites cités dans la consigne de l'agence sont en plus : ils ne comptent pas non plus)
 function reussisDuMetier(run, metier) {
-  return run.candidats.filter((c) => c.metier === metier && c.etat === 'ajoute').length;
+  return run.candidats.filter((c) => c.metier === metier && c.etat === 'ajoute' && !c.cite).length;
 }
 
 // Unités prises par un ouvrier qui ne donne plus de nouvelles : remises en jeu (ou abandonnées)
@@ -118,7 +119,7 @@ function cloturer(etat, statut, extra = {}) {
   Object.assign(run, { statut, finLe: maintenant(), majLe: maintenant(), ...extra });
   for (const w of Object.keys(run.ouvriers || {})) run.ouvriers[w].actif = false;
   etat.historique = [
-    { id: run.id, demandeLe: run.demandeLe, finLe: run.finLe, statut, metiers: run.taches.map((t) => t.metier), parMetier: run.parMetier, ...bilanRun(run) },
+    { id: run.id, demandeLe: run.demandeLe, finLe: run.finLe, statut, metiers: run.taches.map((t) => t.metier), parMetier: run.parMetier, consigne: run.consigne || '', ...bilanRun(run) },
     ...(etat.historique || []).filter((h) => h.id !== run.id),
   ].slice(0, HISTORIQUE_MAX);
 }
@@ -133,12 +134,19 @@ const enMarche = (run) => run?.statut === 'en_cours';
 /**
  * Prépare une nouvelle collecte. Renvoie { run, ouvriers } : les ouvriers à réveiller.
  * metiers : liste d'identifiants ; parMetier : 3, 5 ou 10 ; angle : '' (varier) ou un angle ;
- * specialite : seulement pour un métier unique.
+ * specialite : seulement pour un métier unique ; consigne : texte libre de l'agence pour orienter la
+ * collecte (métier, style, ville, sites à visiter…). Sans métier coché, le métier est lu dans la consigne.
  */
-export async function lancerCollecte({ metiers, parMetier, angle = '', specialite = '' } = {}) {
+export async function lancerCollecte({ metiers, parMetier, angle = '', specialite = '', consigne = '' } = {}) {
   if (!collecteDisponible().configured) throw new CollecteError(`Collecte indisponible : il manque ${collecteDisponible().missing.join(' et ')}.`, 'off', 503);
+  const consigneOk = nettoyerConsigne(consigne);
   const liste = [...new Set((Array.isArray(metiers) ? metiers : []).filter((m) => METIERS_COLLECTE.includes(m)))];
-  if (!liste.length) throw new CollecteError('Choisis au moins un métier.', 'metiers');
+  if (!liste.length && consigneOk) {
+    const m = metierDeConsigne(consigneOk);
+    if (!m) throw new CollecteError('Je n’ai pas reconnu de métier dans ta consigne : coche le métier le plus proche.', 'metiers');
+    liste.push(m);
+  }
+  if (!liste.length) throw new CollecteError('Choisis au moins un métier, ou écris-le dans la case « Orienter la collecte ».', 'metiers');
   const n = Number(parMetier);
   if (!PAR_METIER_CHOIX.includes(n)) throw new CollecteError('Nombre de sites par métier invalide.', 'par_metier');
   if (angle && !angleCollecte(angle)) throw new CollecteError('Zone de recherche inconnue.', 'angle');
@@ -148,6 +156,16 @@ export async function lancerCollecte({ metiers, parMetier, angle = '', specialit
   const idx = await getInspirationIndex();
   const nb = (m) => Object.values(idx.sites).filter((e) => e.metiers?.includes(m) && e.source !== 'actuel').length;
   liste.sort((a, b) => nb(a) - nb(b) || METIERS_COLLECTE.indexOf(a) - METIERS_COLLECTE.indexOf(b));
+
+  // Les adresses écrites dans la consigne sont visitées d'abord, rangées sous le métier lu dans la
+  // consigne (sinon le premier métier choisi)
+  const metierCites = (consigneOk && liste.includes(metierDeConsigne(consigneOk)) && metierDeConsigne(consigneOk)) || liste[0];
+  const cites = adressesDansTexte(consigneOk)
+    .filter(estUnSiteEntreprise)
+    .map((url) => ({
+      siteId: siteIdDe(url), url, nom: domaineDe(url), pays: '', pourquoi: 'Cité dans ta consigne', metier: metierCites, specialite: '',
+      cite: true, reserve: false, etat: 'a_faire', prisLe: null, essais: 0, raison: '',
+    }));
 
   let refus = null;
   const etat = await updateCollecte((c) => {
@@ -159,14 +177,14 @@ export async function lancerCollecte({ metiers, parMetier, angle = '', specialit
     if (enMarche(c.run)) cloturer(c, 'arrete', { erreur: 'Collecte restée en plan, remplacée par une nouvelle.' });
     const rangs = { ...(c.rangs || {}) };
     const taches = liste.map((m) => {
-      const plan = planCollecte(m, rangs[m] || 0, { angle, specialite: spec });
+      const plan = planCollecte(m, rangs[m] || 0, { angle, specialite: spec, consigne: consigneOk });
       rangs[m] = (rangs[m] || 0) + 1;
       return { metier: m, specialite: plan.specialite, angle: plan.angle, etat: 'a_faire', prisLe: null, essais: 0, trouves: 0, note: '' };
     });
     const id = 'c' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
     const nbOuvriers = Math.min(OUVRIERS, taches.length);
     const ouvriers = Object.fromEntries(Array.from({ length: OUVRIERS }, (_, w) => [String(w), { actif: w < nbOuvriers, vuLe: maintenant() }]));
-    c.run = { id, statut: 'en_cours', demandeLe: maintenant(), majLe: maintenant(), finLe: null, parMetier: n, angle: angle || '', specialite: spec, taches, candidats: [], recherche: '', erreur: '', alerte: '', pannes: 0, ouvriers };
+    c.run = { id, statut: 'en_cours', demandeLe: maintenant(), majLe: maintenant(), finLe: null, parMetier: n, angle: angle || '', specialite: spec, consigne: consigneOk, taches, candidats: cites, recherche: '', erreur: '', alerte: '', pannes: 0, ouvriers };
     c.rangs = rangs;
     return c;
   });
@@ -257,7 +275,7 @@ async function faireRecherche(run, t) {
     .map((e) => e.domaine);
   const dejaLa = new Set([...connusMetier, ...run.candidats.map((c) => domaineDe(c.url))]);
   const { sites, recherche } = await avecDelai(
-    rechercherPourCollecte({ metier: t.metier, specialite: t.specialite, angle: t.angle, combien: run.parMetier + reserve(run.parMetier), connus: connusMetier }),
+    rechercherPourCollecte({ metier: t.metier, specialite: t.specialite, consigne: run.consigne || '', angle: t.angle, combien: run.parMetier + reserve(run.parMetier), connus: connusMetier }),
     RECHERCHE_MAX_MS,
     'La recherche a pris trop de temps.'
   );
@@ -358,7 +376,7 @@ export async function avancerCollecte({ w, runId, origine }) {
       run.majLe = maintenant();
       run.ouvriers = run.ouvriers || {};
       run.ouvriers[cle] = { actif: true, vuLe: maintenant() };
-      unite = { type: u.type, i: u.i, x: structuredClone(x), parMetier: run.parMetier, candidats: structuredClone(run.candidats) };
+      unite = { type: u.type, i: u.i, x: structuredClone(x), parMetier: run.parMetier, consigne: run.consigne || '', candidats: structuredClone(run.candidats) };
       return c;
     });
     if (fin || arret === 'rien' || arret === 'autre' || arret === 'arrete' || arret === 'fini' || arret === 'erreur') return { continuer: false };
@@ -371,7 +389,7 @@ export async function avancerCollecte({ w, runId, origine }) {
     if (unite.type === 'recherche') {
       const t = unite.x;
       try {
-        const { nouveaux, recherche } = await faireRecherche({ parMetier: unite.parMetier, candidats: unite.candidats }, t);
+        const { nouveaux, recherche } = await faireRecherche({ parMetier: unite.parMetier, consigne: unite.consigne, candidats: unite.candidats }, t);
         let reveil = false;
         await enregistrer(runId, cle, (run) => {
           const tache = memeUnite(run.taches, t);
@@ -499,7 +517,8 @@ export function vueCollecte(etat, index) {
       parMetier: run.parMetier,
       angle: run.angle,
       specialite: run.specialite,
-      objectif: run.taches.length * run.parMetier,
+      consigne: run.consigne || '',
+      objectif: run.taches.length * run.parMetier + run.candidats.filter((c) => c.cite).length,
       recherches: { faites: run.taches.filter((t) => t.etat === 'fait' || t.etat === 'erreur').length, total: run.taches.length },
       ...b,
       enAttente,
@@ -512,6 +531,7 @@ export function vueCollecte(etat, index) {
         note: t.note || '',
         trouves: t.trouves || 0,
         ajoutes: run.candidats.filter((c) => c.metier === t.metier && c.etat === 'ajoute').length,
+        cites: run.candidats.filter((c) => c.metier === t.metier && c.cite).length,
         deja: run.candidats.filter((c) => c.metier === t.metier && c.etat === 'deja').length,
         ecartes: run.candidats.filter((c) => c.metier === t.metier && c.etat === 'ecarte').length,
       })),

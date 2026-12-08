@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { SECTORS } from '../../engine/questions.js';
-import { METIERS_COLLECTE, ANGLES_COLLECTE, PAR_METIER_CHOIX, SPECIALITES, estimationCollecte, angleCollecte } from '../../engine/inspiration.js';
+import { METIERS_COLLECTE, ANGLES_COLLECTE, PAR_METIER_CHOIX, SPECIALITES, CONSIGNE_MAX, estimationCollecte, angleCollecte, metierDeConsigne, adressesDansTexte } from '../../engine/inspiration.js';
 
 const metierLabel = (id) => SECTORS.find((s) => s.id === id)?.label || id;
 const metierCourt = (id) => metierLabel(id).split(' / ')[0];
@@ -19,14 +19,19 @@ function Bilan({ run }) {
   return (
     <details className="collecte-detail small">
       <summary>Détail par métier</summary>
+      {run.consigne && (
+        <p className="muted">
+          Ta consigne : « {run.consigne} »
+        </p>
+      )}
       <ul>
         {run.metiers.map((m) => (
           <li key={m.metier}>
             <strong>{metierCourt(m.metier)}</strong>
             <span className="muted">
               {' '}
-              · {m.specialite}
-              {angleCollecte(m.angle) ? `, ${angleCollecte(m.angle).label.toLowerCase()}` : ''}
+              · {[m.specialite, angleCollecte(m.angle)?.label.toLowerCase()].filter(Boolean).join(', ')}
+              {m.cites ? ` · ${pluriel(m.cites, 'site cité', 'sites cités')} dans ta consigne` : ''}
             </span>
             {' : '}
             {m.etat === 'a_faire' || m.etat === 'pris'
@@ -63,6 +68,7 @@ export default function Collecte({ onNouveauxSites }) {
   const [parMetier, setParMetier] = useState(5);
   const [angle, setAngle] = useState('');
   const [specialite, setSpecialite] = useState('');
+  const [consigne, setConsigne] = useState('');
   const [busy, setBusy] = useState(false);
   const [arret, setArret] = useState(false);
   const vus = useRef(-1);
@@ -93,7 +99,11 @@ export default function Collecte({ onNouveauxSites }) {
 
   const couverture = data?.couverture || {};
   const peuFournis = useMemo(() => METIERS_COLLECTE.filter((m) => (couverture[m] || 0) < SEUIL_PEU), [couverture]);
-  const estimation = estimationCollecte(metiers.length, parMetier, data?.ouvriers || 3);
+  // Sans métier coché, la consigne suffit : le métier y est reconnu (ex. « fleuriste » › Commerce)
+  const metierLu = consigne.trim() ? metierDeConsigne(consigne) : '';
+  const nbMetiers = metiers.length || (metierLu ? 1 : 0);
+  const nbCites = adressesDansTexte(consigne).length;
+  const estimation = estimationCollecte(nbMetiers, parMetier, data?.ouvriers || 3);
 
   function ouvrirFormulaire() {
     setErr('');
@@ -109,11 +119,12 @@ export default function Collecte({ onNouveauxSites }) {
     try {
       const d = await api('/api/agence/inspiration/collecte', {
         method: 'POST',
-        body: { action: 'lancer', metiers, parMetier, angle, specialite: metiers.length === 1 ? specialite : '' },
+        body: { action: 'lancer', metiers, parMetier, angle, specialite: metiers.length === 1 ? specialite : '', consigne: consigne.trim() },
       });
       setData(d);
       setFormulaire(false);
       setSpecialite('');
+      setConsigne('');
       setTimeout(charger, 4000);
     } catch (e) {
       setErr(e.message);
@@ -230,6 +241,33 @@ export default function Collecte({ onNouveauxSites }) {
 
       {formulaire && (
         <div className="collecte-form">
+          <label className="q-field">
+            <span className="q-label">Orienter la collecte (facultatif)</span>
+            <textarea
+              rows={2}
+              value={consigne}
+              maxLength={CONSIGNE_MAX}
+              onChange={(e) => setConsigne(e.target.value)}
+              placeholder="ex. fleuriste à Lyon, style épuré et lumineux, comme www.exemple.fr"
+            />
+            <span className="muted small">
+              Écris ce que tu cherches : un métier, un style, une ville, des sites à visiter. Les adresses de sites écrites ici sont visitées en premier.
+              {consigne.trim() && !metiers.length
+                ? metierLu
+                  ? ` Métier reconnu : ${metierLabel(metierLu)} (coche un autre métier si ce n’est pas le bon).`
+                  : ' Aucun métier reconnu : coche le métier le plus proche ci-dessous.'
+                : ''}
+              {consigne.trim() && metiers.length > 1 ? ` Elle s’applique à chacun des ${metiers.length} métiers cochés.` : ''}
+            </span>
+          </label>
+          {consigne.trim() && metierLu && !(metiers.length === 1 && metiers[0] === metierLu) && (
+            <p className="small">
+              <button type="button" className="btn-text small" onClick={() => setMetiers([metierLu])}>
+                Ne chercher que pour {metierCourt(metierLu)}
+              </button>
+            </p>
+          )}
+
           <div className="q-field">
             <div className="collecte-ligne">
               <span className="q-label">Métiers</span>
@@ -290,15 +328,15 @@ export default function Collecte({ onNouveauxSites }) {
           </div>
 
           <p className="small collecte-estimation">
-            {metiers.length ? (
+            {nbMetiers ? (
               <>
-                Environ <strong>{estimation.sites} nouveaux sites</strong> · compte {duree(estimation.minutes)} · environ {euros(estimation.euros)} de crédit Claude. Tu peux fermer la page pendant la collecte.
+                Environ <strong>{estimation.sites + nbCites} nouveaux sites</strong> · compte {duree(estimation.minutes)} · environ {euros(estimation.euros)} de crédit Claude. Tu peux fermer la page pendant la collecte.
               </>
             ) : (
-              'Choisis au moins un métier.'
+              'Choisis au moins un métier, ou écris-le dans la case « Orienter la collecte ».'
             )}
           </p>
-          {angle === '' && <p className="muted small">Chaque actualisation cherche sous un autre angle (spécialité, France, Europe, galeries de design…) : en relançant, tu obtiens de nouveaux sites, jamais les mêmes.</p>}
+          {angle === '' && !consigne.trim() && <p className="muted small">Chaque actualisation cherche sous un autre angle (spécialité, France, Europe, galeries de design…) : en relançant, tu obtiens de nouveaux sites, jamais les mêmes.</p>}
 
           {err && (
             <p className="q-error" role="alert">
@@ -306,7 +344,7 @@ export default function Collecte({ onNouveauxSites }) {
             </p>
           )}
           <div className="side-row">
-            <button type="button" className="btn primary small" onClick={lancer} disabled={busy || !metiers.length}>
+            <button type="button" className="btn primary small" onClick={lancer} disabled={busy || !nbMetiers}>
               {busy ? 'Lancement…' : 'Lancer la collecte'}
             </button>
             <button type="button" className="btn secondary small" onClick={() => setFormulaire(false)} disabled={busy}>
