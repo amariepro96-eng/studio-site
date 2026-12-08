@@ -219,14 +219,19 @@ export async function rechercherSites(b, { combien = MAX_SITES_RECHERCHE, leader
 }
 
 // ---------- 1 bis. Collecte en amont : sites remarquables d'un métier, sans client ----------
-function consigneCollecte({ metier, specialite, angle, combien, connus, webOk }) {
+// Consigne libre de l'agence (métier précis, style, ville, sites à visiter…) : elle passe avant le reste
+function blocConsigne(consigne) {
+  if (!consigne) return '';
+  return `\nCe que l'agence cherche (à respecter en priorité ; si elle cite une ville, une région ou un pays, cherche là plutôt qu'à l'endroit ci-dessus ; si elle cite un style, choisis des sites de ce style ; si elle cite des sites, trouve des sites qui leur ressemblent, sans redonner ces adresses) : « ${consigne} »`;
+}
+function consigneCollecte({ metier, specialite, consigneAgence: consigne, angle, combien, connus, webOk }) {
   const a = angleCollecte(angle) || ANGLES_COLLECTE[0];
   const label = SECTORS.find((s) => s.id === metier)?.label || metier;
-  if (a.leaders) return consigneLeaders({ label, specialite, a, combien, connus, webOk });
+  if (a.leaders) return consigneLeaders({ label, specialite, consigne, a, combien, connus, webOk });
   return `Tu aides une agence web française à constituer une bibliothèque d'inspiration : des sites internet remarquables, authentiques et uniques, classés par métier. Elle s'en sert pour créer des sites originaux à ses clients (jamais pour copier).
 
 Métier : ${label}${specialite ? `\nSpécialité visée cette fois : ${specialite}` : ''}
-Où chercher cette fois : ${a.consigne}
+Où chercher cette fois : ${a.consigne}${blocConsigne(consigne)}
 
 Trouve ${combien} sites internet d'entreprises indépendantes de ce métier${specialite ? ' (de préférence de cette spécialité)' : ''} :
 - authentiques : une vraie identité (vraies photos, ton personnel, mise en page pensée pour l'entreprise), pas un thème générique ;
@@ -243,11 +248,11 @@ Réponds uniquement avec ce JSON :
 }
 
 // Les sites les plus visités d'un métier : ils servent surtout à mesurer la mise en forme qui marche
-function consigneLeaders({ label, specialite, a, combien, connus, webOk }) {
+function consigneLeaders({ label, specialite, consigne, a, combien, connus, webOk }) {
   return `Tu aides une agence web française à mesurer ce qui marche dans un métier : tailles de texte, espacements, couleurs, boutons. Pour cela, elle étudie les sites qui attirent le plus de visiteurs.
 
 Métier : ${label}${specialite ? `\nSpécialité visée cette fois : ${specialite}` : ''}
-Où chercher cette fois : ${a.consigne}
+Où chercher cette fois : ${a.consigne}${blocConsigne(consigne)}
 
 Trouve ${combien} sites internet d'entreprises de ce métier parmi les plus visités en France${specialite ? ' (de préférence de cette spécialité)' : ''} :
 - des enseignes nationales, des réseaux, des franchises ou de grosses entreprises du secteur : ici c'est accepté, c'est même le but ;
@@ -262,10 +267,10 @@ Réponds uniquement avec ce JSON :
 {"sites":[{"url":"https://…","nom":"…","pays":"…","pourquoi":"une phrase : pourquoi il est très visité"}]}`;
 }
 
-export async function rechercherPourCollecte({ metier, specialite = '', angle = 'france', combien = 5, connus = [] }) {
+export async function rechercherPourCollecte({ metier, specialite = '', consigne = '', angle = 'france', combien = 5, connus = [] }) {
   const client = claude();
   const france = Boolean(angleCollecte(angle)?.france);
-  const opts = { metier, specialite, angle, combien, connus, france, maxRecherches: 6, consigne: consigneCollecte };
+  const opts = { metier, specialite, consigne: consigneCollecte, angle, combien, connus, france, maxRecherches: 6, consigneAgence: consigne };
   let data;
   let recherche = 'web';
   try {

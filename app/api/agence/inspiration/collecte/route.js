@@ -27,7 +27,7 @@ export const POST = route(
     if (rateLimited('collecte:' + clientIp(req), 12)) return fail(429, 'Trop de collectes lancées : réessaie dans une heure.', 'rate');
     let res;
     try {
-      res = await lancerCollecte({ metiers: body.metiers, parMetier: body.parMetier, angle: body.angle || '', specialite: body.specialite || '' });
+      res = await lancerCollecte({ metiers: body.metiers, parMetier: body.parMetier, angle: body.angle || '', specialite: body.specialite || '', consigne: body.consigne || '' });
     } catch (e) {
       if (e instanceof CollecteError) return fail(e.status, e.message, e.code);
       throw e;
