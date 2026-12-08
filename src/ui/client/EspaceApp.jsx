@@ -678,7 +678,7 @@ export default function EspaceApp({ id, vueAgence = false }) {
       ) : null;
       break;
     case 'apparence':
-      panneau = srv.editeur ? <Apparence etat={brouillon} maj={maj} lecture={lecture} agence={!client} modele={modele} nom={srv.dossier.brief?.businessName || 'Votre site'} /> : null;
+      panneau = srv.editeur ? <Apparence etat={brouillon} maj={maj} lecture={lecture} agence={!client} couleurs={!client || Boolean(srv.couleurs)} modele={modele} nom={srv.dossier.brief?.businessName || 'Votre site'} /> : null;
       break;
     case 'demandes':
       panneau = <Demandes srv={srv} action={action} actionAgence={actionAgence} occupe={occupe} />;

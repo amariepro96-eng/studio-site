@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { Section } from './Rubriques.jsx';
 import { Choix } from './Champs.jsx';
 import { BORNES } from '../../../engine/reglages.js';
-import { BORNES_AGENCE, TAILLES, BOUTONS, COINS, COULEURS_LIBRES, palettesPour, policesPour, palette as paletteDe, police as policeDe, nomStyle, alertesLisibilite } from '../../../engine/apparence.js';
+import { CLES_COULEURS, BORNES_AGENCE, TAILLES, BOUTONS, COINS, COULEURS_LIBRES, palettesPour, policesPour, palette as paletteDe, police as policeDe, nomStyle, alertesLisibilite } from '../../../engine/apparence.js';
 
 const PAS = { titre: 0.01, texte: 0.5, interligne: 0.01, espace: 0.01 };
 const aff = (k, v) => (TAILLES[k].unite === '%' ? `${Math.round(v * 100)} %` : TAILLES[k].unite === 'px' ? `${String(v).replace('.', ',')} px` : String(v).replace('.', ','));
@@ -26,7 +26,7 @@ const lienPolices = (liste) => {
   return specs.length ? 'https://fonts.googleapis.com/css2?' + specs.map((s) => 'family=' + s).join('&') + '&display=swap' : '';
 };
 
-export function Apparence({ etat, maj, lecture, agence, modele, nom }) {
+export function Apparence({ etat, maj, lecture, agence, couleurs = agence, modele, nom }) {
   const ap = etat.apparence || {};
   const style = modele?.arch?.id || '';
   const pm = modele ? modele.arch.palettes[modele.paletteIndex % modele.arch.palettes.length] : null;
@@ -75,6 +75,7 @@ export function Apparence({ etat, maj, lecture, agence, modele, nom }) {
       {lien && <link rel="stylesheet" href={lien} />}
       {agence && <p className="ap-agence">Mode agence : tous les styles, couleurs sur mesure et tailles libres. Le client, lui, ne voit que les choix de son style.</p>}
 
+      {couleurs && (
       <Section id="ap-couleurs" titre="Couleurs" intro={agence ? 'Les couleurs de tous les styles. Le texte et les boutons restent lisibles : Studio Site ajuste leur contraste tout seul.' : `Les jeux de couleurs du style « ${nomStyle(style)} ». Le texte et les boutons restent toujours lisibles.`}>
         <div className="ap-grille" role="radiogroup" aria-label="Jeu de couleurs">
           <button type="button" role="radio" aria-checked={!ap.palette} className={!ap.palette ? 'on' : ''} disabled={lecture} onClick={() => regler('palette', '')}>
@@ -132,6 +133,7 @@ export function Apparence({ etat, maj, lecture, agence, modele, nom }) {
           </ul>
         )}
       </Section>
+      )}
 
       <Section id="ap-polices" titre="Polices" intro={agence ? 'Les polices de tous les styles, avec leur graisse et leur casse.' : `Les polices du style « ${nomStyle(style)} », choisies pour aller ensemble.`}>
         <div className="ap-polices" role="radiogroup" aria-label="Polices">
@@ -186,7 +188,7 @@ export function Apparence({ etat, maj, lecture, agence, modele, nom }) {
       </Section>
 
       {!vide && !lecture && (
-        <button type="button" className="btn ghost small" onClick={() => maj((b) => void (b.apparence = {}))}>
+        <button type="button" className="btn ghost small" onClick={() => maj((b) => void (b.apparence = couleurs ? {} : Object.fromEntries(CLES_COULEURS.filter((k) => ap[k]).map((k) => [k, ap[k]]))))}>
           Tout remettre comme le modèle
         </button>
       )}
