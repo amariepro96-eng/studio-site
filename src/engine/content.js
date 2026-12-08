@@ -5,6 +5,7 @@ import { ICON_NAMES, hasIcon } from './icons.js';
 import { lines, rng, clampText, priceNumber, uid, hashString } from './util.js';
 import { COMPOSITIONS } from './compositions.js';
 import { repartirMises, herosDuStyle } from './trames.js';
+import { REGLES_UNICITE, FINS } from './unicite.js';
 import { nettoyerReglages } from './reglages.js';
 
 const SECTOR_KIT = {
@@ -543,5 +544,7 @@ export function normalizeContent(core, pages, brief) {
 export function conceptsToModels(concepts, brief = {}, { trames = [] } = {}) {
   const graine = (hashString(`${brief.businessName || ''}|${brief.sector || ''}|${brief.city || ''}`) % 9973) + 1;
   const mises = repartirMises(concepts.length, { graine, heroes: (i) => herosDuStyle(concepts[i]?.archetype, COMPOSITIONS[concepts[i]?.archetype]?.heroes || []), preferees: trames });
-  return concepts.map((c, i) => ({ id: uid(), seed: 0, mise: mises[i], ...c }));
+  // regles : anti-répétition de la page d'accueil (unicite.js), pour les modèles générés à partir d'ici
+  // fin : la fin de page (unicite.js), qui tourne d'un modèle à l'autre
+  return concepts.map((c, i) => ({ id: uid(), seed: 0, mise: mises[i], regles: REGLES_UNICITE, fin: FINS[(i + graine) % FINS.length], ...c }));
 }

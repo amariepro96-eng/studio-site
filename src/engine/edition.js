@@ -12,7 +12,7 @@ const GALERIE_N = { masonry: 6, grid: 6, strip: 8, polaroid: 5, bento: 4, asym: 
 
 export const MODULES = {
   hero: { label: 'Haut de page', aide: 'Toujours en premier.', textes: ['heroTitre', 'heroSous', 'heroBouton'], photos: (v) => (v === 'mosaic' || v === 'collage' ? 3 : v === 'diptyque' ? 2 : 1) },
-  marquee: { label: 'Bandeau défilant', aide: 'Reprend le nom et les titres des points forts.', textes: [], liste: 'points' },
+  marquee: { label: 'Bandeau défilant', aide: 'Reprend l’accroche et les titres des points forts.', textes: [], liste: 'points' },
   stripes: { label: 'Rayures', aide: 'Simple décor du style.', textes: [] },
   statement: { label: 'Phrase forte', variantes: V(['left', 'À gauche'], ['center', 'Centrée'], ['paragraphe', 'Grand paragraphe']), textes: ['statement'] },
   highlights: { label: 'Points forts', variantes: V(['cards', 'Cartes'], ['lined', 'Lignes'], ['icons', 'Icônes centrées'], ['tiles', 'Tuiles'], ['bento', 'Mosaïque']), textes: ['highlightsTitle', 'highlightsIntro'], liste: 'points' },
@@ -27,7 +27,7 @@ export const MODULES = {
   process: { label: 'Étapes', variantes: V(['line', 'En ligne'], ['cards', 'Cartes'], ['image', 'Avec une photo']), textes: ['processTitle', 'processIntro'], liste: 'etapes', photos: (v) => (v === 'image' ? 1 : 0) },
   about: { label: 'Présentation', variantes: V(['split', 'Photo et texte'], ['quote', 'Citation']), textes: ['aboutTitle', 'aboutIntro', 'aboutQuote'], photos: (v) => (v === 'quote' ? 0 : 1) },
   reviews: { label: 'Avis clients', textes: ['reviewsTitle', 'avis'] },
-  cta: { label: 'Appel à l’action', variantes: V(['band', 'Bande de couleur'], ['boxed', 'Encadré'], ['split', 'Avec les coordonnées'], ['image', 'Sur une photo']), textes: ['ctaTitre', 'ctaTexte', 'heroBouton'], photos: (v) => (v === 'image' ? 1 : 0) },
+  cta: { label: 'Appel à l’action', variantes: V(['band', 'Bande de couleur'], ['boxed', 'Encadré'], ['split', 'Avec les coordonnées'], ['visite', 'Avec adresse et horaires'], ['image', 'Sur une photo']), textes: ['ctaTitre', 'ctaTexte', 'heroBouton'], photos: (v) => (v === 'image' ? 1 : 0) },
   info: { label: 'Infos pratiques', aide: 'Adresse, horaires, téléphone : ils se changent dans « Horaires et contact ».', textes: [], lien: 'horaires' },
   duo: {
     label: 'Deux blocs côte à côte',
