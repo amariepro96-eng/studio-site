@@ -161,6 +161,30 @@ ${L.join('\n')}
 Réunis ces avantages dans tes propositions : ce sont des idées, jamais un modèle à copier. Ne reprends aucun texte, slogan, nom, prix ou élément propre à ces sites. Le brief reste la seule source des faits : n'annonce aucun service, aucune fonctionnalité (réservation, livraison, carte cadeau…) et aucun engagement que le brief ne mentionne pas.`;
 }
 
+// Pistes d'un métier, tirées des sites déjà dans la bibliothèque (collectes, autres dossiers), sans IA
+// ni frais : pour un client dont l'agent d'inspiration n'a pas (encore) rendu ses propres pistes.
+// entrees : les lignes de l'index pour ce métier ; reperesDe : mesures.js (passé par l'appelant).
+// Renvoie null avec moins de 3 sites : pas assez pour parler d'un métier.
+export function pistesDuMetier(entrees, reperesDe = null) {
+  const sites = (entrees || []).filter((e) => e && e.source !== 'actuel').sort((a, b) => (b.note || 0) + (b.originalite || 0) - (a.note || 0) - (a.originalite || 0));
+  if (sites.length < 3) return null;
+  const bons = sites.filter((e) => (e.note || 0) >= 4);
+  const base = bons.length >= 3 ? bons : sites;
+  const plusVus = (champ, n) => {
+    const c = {};
+    for (const e of base) if (e[champ]) c[e[champ]] = (c[e[champ]] || 0) + 1;
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n);
+  };
+  const trouvailles = [];
+  for (const e of sites) for (const t of (e.trouvailles || []).slice(0, 1)) if (trouvailles.length < 4 && !trouvailles.some((x) => x.titre === t)) trouvailles.push({ titre: t });
+  return {
+    stylesConseilles: plusVus('styleProche', 3).map(([archetype, n]) => ({ archetype, pourquoi: `style de ${n} des meilleurs sites de ce métier dans la bibliothèque` })),
+    trames: plusVus('trameProche', 4).map(([t]) => t),
+    trouvailles,
+    reperes: reperesDe ? reperesDe(sites.filter((e) => e.design).map((e) => ({ design: e.design, rang: e.rang || 0, note: e.note || 0 }))) : null,
+  };
+}
+
 // Agencements de page d'accueil conseillés par les pistes (donnés aux premiers modèles générés)
 export function tramesDesPistes(pistes) {
   return [...new Set((pistes?.trames || []).map((t) => (typeof t === 'string' ? t : t?.trame)).filter((t) => TRAMES_INSPIRATION.includes(t)))].slice(0, 4);

@@ -3,10 +3,43 @@
 // des autres métiers. Fichier léger : la route de génération ne charge pas le navigateur de l'agent.
 import { getInspirationIndex, getFicheSite } from './store.js';
 import { adnDeFiche, choisirReferences } from '../engine/reference.js';
+import { GEANTS } from '../engine/geants.js';
+import { hashString } from '../engine/util.js';
 
 const FRAICHEUR_JOURS = 365;
 const MAX_FICHES_LUES = 24;
 const frais = (iso) => !iso || Date.now() - Date.parse(iso) < FRAICHEUR_JOURS * 86400_000;
+
+// Sites très connus (geants.js) : ils complètent la bibliothèque quand elle n'a pas dix sites pour
+// ce client. Rangés comme des « sites remarquables d'un autre métier » : les sites du dossier et
+// les bons sites du métier passent toujours devant. L'ordre change d'un client à l'autre.
+const SERIF_MAISON = /serif|copernicus|reckless|tiempos|editorial|domaine|wireddisplay|waldenburg/i;
+export function referencesGeants(graine = '') {
+  return GEANTS.map((g) => {
+    const [fond, texte, action, blocs] = g.couleurs;
+    const decrit = (p) => (SERIF_MAISON.test(p) ? 'serif classique' : /mono/i.test(p) ? 'mono' : 'sans serif');
+    const adn = adnDeFiche({
+      id: g.id,
+      nom: g.nom,
+      domaine: g.nom,
+      analyse: { typographies: { titres: decrit(g.polices[0]), texte: decrit(g.polices[1]) }, palette: blocs ? [{ hex: blocs, usage: 'fond des blocs' }] : [] },
+      releve: {
+        design: {
+          vue: 1440,
+          titre: { police: g.polices[0], taille: g.titre[0], graisse: g.titre[1], interligne: g.titre[2], approche: g.titre[3], capitales: g.capitales },
+          texte: { police: g.polices[1], taille: g.texte[0], interligne: g.texte[1] },
+          ecartSections: g.ecart,
+          bouton: { forme: g.bouton },
+          cartes: { rayon: g.coins },
+          couleurs: { fond, texte, action },
+        },
+      },
+    });
+    return adn ? { adn, note: 4, originalite: 4, priorite: 2, usage: 0, ordre: hashString(graine + g.id) >>> 0 } : null;
+  })
+    .filter(Boolean)
+    .sort((a, b) => a.ordre - b.ordre);
+}
 
 /**
  * brief : le questionnaire ; dossier : le dossier client (ou null) ; eviter : identifiants des
@@ -32,7 +65,8 @@ export async function referencesPourGeneration(brief = {}, { dossier = null, evi
   }
   // Sites du dossier absents de l'index (rare) : lus quand même
   for (const id of duDossier) if (!sites[id]) candidats.push({ e: { id }, priorite: 0, usage: 0 });
-  if (!candidats.length) return [];
+  const geants = referencesGeants(dossierId || String(brief.businessName || ''));
+  if (!candidats.length) return choisirReferences(geants, combien, { eviter });
   const avant = new Set(eviter || []);
   const pre = (c) => (c.e.note || 3) + (c.e.originalite || 3) - c.priorite * 1.2 - 0.3 * Math.min(5, c.usage) - (avant.has(c.e.id) ? 8 : 0);
   const lus = candidats.sort((a, b) => pre(b) - pre(a)).slice(0, MAX_FICHES_LUES);
@@ -44,5 +78,5 @@ export async function referencesPourGeneration(brief = {}, { dossier = null, evi
     const c = lus[i];
     prets.push({ adn, note: f.analyse?.note || c.e.note, originalite: f.analyse?.originalite || c.e.originalite, priorite: c.priorite, usage: c.usage });
   });
-  return choisirReferences(prets, combien, { eviter });
+  return choisirReferences([...prets, ...geants], combien, { eviter });
 }
