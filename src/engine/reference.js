@@ -79,8 +79,10 @@ const POUR_TEXTE = new Set([
   ...GENRES.grotesque.filter((n) => !['Space Grotesk', 'Bricolage Grotesque', 'Inter Tight'].includes(n)),
   ...GENRES.humaniste,
   'Jost', 'Outfit', 'Sora', 'Montserrat', 'Poppins', 'Lexend', 'Nunito', 'Quicksand', 'Barlow',
-  'Source Serif 4', 'Libre Caslon Text', 'Lora', 'EB Garamond', 'Libre Baskerville', 'Alegreya', 'Zilla Slab', 'Courier Prime',
+  'Source Serif 4', 'Libre Caslon Text', 'Lora', 'EB Garamond', 'Libre Baskerville', 'Alegreya', 'Zilla Slab',
 ]);
+// Machine à écrire (chasse fixe) : gardée pour les titres, jamais pour les paragraphes, trop pénibles à lire
+const MONO = /mono|courier|consolas|menlo|typewriter|machine à écrire|chasse fixe/;
 const SERIFS = new Set([...GENRES.didone, ...GENRES.classique, ...GENRES.doux, ...GENRES.lapidaire, ...GENRES.slab]);
 export const estSerif = (nom) => SERIFS.has(nom);
 
@@ -166,6 +168,7 @@ export function policeProche(nom, { description = '', role = 'titre', capitales 
   // 3. Le genre décrit par l'analyse, puis une famille de ce genre (qui change d'un site à l'autre)
   let genre = genreDecrit(description, { capitales, graisse });
   if (genre === 'script') return '';
+  if (role === 'texte' && (genre === 'mono' || MONO.test(bas))) genre = 'grotesque';
   if (role === 'texte' && ['didone', 'doux', 'lapidaire', 'affiche', 'etroite'].includes(genre)) genre = genre === 'etroite' || genre === 'affiche' ? 'grotesque' : 'classique';
   const liste = (GENRES[genre] || (role === 'texte' ? GENRES.humaniste : GENRES.grotesque)).filter(ok);
   return liste.length ? liste[graine % liste.length] : '';
