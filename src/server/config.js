@@ -3,6 +3,9 @@ import crypto from 'node:crypto';
 import { avecCouleurs } from '../engine/color.js';
 
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
+// Génération des sites (directions, textes, pages) : le modèle le plus capable. CLAUDE_GENERATION_MODEL
+// dans Vercel pour en changer ; le reste de l'appli garde CLAUDE_MODEL.
+export const GENERATION_MODEL = 'claude-fable-5-2';
 
 export function config() {
   return {
@@ -10,6 +13,7 @@ export function config() {
     // Nécessaire seulement si la clé Claude n'est rattachée à aucun workspace
     workspaceId: (process.env.ANTHROPIC_WORKSPACE_ID || '').trim(),
     model: (process.env.CLAUDE_MODEL || DEFAULT_MODEL).trim(),
+    generationModel: (process.env.CLAUDE_GENERATION_MODEL || GENERATION_MODEL).trim(),
     // Niveau d'effort de Claude (low, medium, high) ; « auto » laisse le réglage du modèle
     effort: ['low', 'medium', 'high'].includes((process.env.AI_EFFORT || 'medium').trim()) ? (process.env.AI_EFFORT || 'medium').trim() : '',
     unsplashKey: process.env.UNSPLASH_ACCESS_KEY || '',
