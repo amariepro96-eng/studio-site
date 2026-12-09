@@ -99,7 +99,10 @@ function note(img, i, slot, st) {
     s -= 30;
   }
   // Variété entre les styles : chacun départage autrement les images qui conviennent autant
-  s += ((hashString(st.graine + ':' + (img.id || i)) % 1000) / 1000) * 2.5;
+  // melange : en haut de page, les images créées par l'IA qui conviennent presque autant (vue du
+  // lieu, produit, ambiance, geste) se départagent au hasard ; les photos du client gardent la priorité
+  const ampleur = st.melange && (slot.kind === 'hero' || slot.kind === 'hero-bg') && !client ? 6 : 2.5;
+  s += ((hashString(st.graine + ':' + (img.id || i)) % 1000) / 1000) * ampleur;
   // Une image déjà placée ne revient que s'il ne reste rien d'autre
   s -= 100 * (st.uses[i] || 0);
   if (i === st.last) s -= 50;
@@ -108,9 +111,9 @@ function note(img, i, slot, st) {
 
 // Crée le « distributeur » d'images d'une page : choisir(type, { service }) renvoie l'indice de
 // l'image retenue dans la liste (ou un numéro d'illustration quand il n'y a aucune image).
-export function distributeur(imgs, { graine = '', avecServices = false } = {}) {
+export function distributeur(imgs, { graine = '', avecServices = false, melange = false } = {}) {
   const n = imgs.length;
-  const st = { uses: new Array(n).fill(0), last: -1, graine, avecServices, rangClient: new Map() };
+  const st = { uses: new Array(n).fill(0), last: -1, graine, avecServices, melange, rangClient: new Map() };
   let r = 0;
   imgs.forEach((img, i) => img.source === 'client' && st.rangClient.set(i, r++));
   let illustration = 0;

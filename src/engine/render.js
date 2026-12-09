@@ -241,7 +241,11 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
   let take;
   if (parRoles) {
     // Chaque emplacement (haut de page, service, à propos, galerie…) prend l'image qui lui va le mieux
-    const choisir = distributeur(imgs, { graine: arch.id, avecServices: servicesIllustres(m, brief, content, page) });
+    // Modèle parti d'un site de la bibliothèque : son propre tirage, et le haut de page pioche plus
+    // largement parmi les images qui conviennent (pas la même photo en haut des 10 modèles)
+    const choisir = model.reference?.id
+      ? distributeur(imgs, { graine: `${arch.id}:${model.reference.id}`, avecServices: servicesIllustres(m, brief, content, page), melange: true })
+      : distributeur(imgs, { graine: arch.id, avecServices: servicesIllustres(m, brief, content, page) });
     take = (k, kind = 'page', opts = {}) => {
       const eviter = new Set(vues || []);
       return Array.from({ length: k }, () => {
