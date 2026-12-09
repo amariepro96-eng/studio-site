@@ -14,7 +14,8 @@ import { VisiteError } from './navigateur.js';
 import { InspirationError, inspirationDisponible, rechercherPourCollecte, traiterSite, siteIdDe, ajouterMetier, completerMesures } from './inspiration.js';
 import { METIERS_COLLECTE, PAR_METIER_CHOIX, ANGLES_COLLECTE, planCollecte, angleCollecte, domaineDe, nettoyerConsigne, metierDeConsigne, adressesDansTexte, estUnSiteEntreprise } from '../engine/inspiration.js';
 
-export const OUVRIERS = 3;
+// 6 visites à la fois (3 avant le 09/12/2026 : la collecte était deux fois plus longue)
+export const OUVRIERS = 6;
 // Sites de réserve par métier, visités seulement pour compenser des sites écartés ou déjà connus
 export const reserve = (parMetier) => Math.max(2, Math.ceil(parMetier * 0.4));
 const BAIL_UNITE_MS = 7 * 60_000; // une unité « prise » depuis plus longtemps est reprise

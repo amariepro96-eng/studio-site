@@ -385,6 +385,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
   const [sites, setSites] = useState(null);
   const [dossier, setDossier] = useState(null);
   const [dispo, setDispo] = useState(null);
+  const [geants, setGeants] = useState([]);
   const [err, setErr] = useState('');
   const [metier, setMetier] = useState('');
   const [texte, setTexte] = useState('');
@@ -417,6 +418,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
         .then((d) => {
           setSites(d.sites);
           setDispo(d.disponible);
+          setGeants(d.geants || []);
         })
         .catch((e) => setErr(e.message));
     }
@@ -503,6 +505,19 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
         )}
 
         {!dossierId && dispo?.configured !== false && <Collecte onNouveauxSites={recharger} onVoir={voirCollecte} />}
+
+        {!dossierId && geants.length > 0 && (
+          <details className="card insp-bandeau">
+            <summary>
+              <strong>En renfort : {geants.length} sites très connus</strong> (Notion, Linear, Vercel, Airbnb, Apple…)
+            </summary>
+            <p className="small muted">
+              Leur mise en forme (polices proches, tailles, espaces, boutons, couleurs de fond) complète ta bibliothèque quand un client n’a pas dix bons sites. Tes sites passent toujours devant. Ils n’ont ni
+              capture ni fiche : ce sont seulement des mesures.
+            </p>
+            <p className="small">{geants.join(' · ')}</p>
+          </details>
+        )}
 
         {deCollecte && !dossierId && (
           <div className="card insp-bandeau" id="insp-grille-titre">
