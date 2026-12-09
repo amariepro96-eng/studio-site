@@ -233,7 +233,9 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
   // Images « placées par rôle » : photos du client analysées par l'IA, images IA décrites.
   // Les photos écartées (floues, captures, logo…) ne vont pas dans le site.
   const parRoles = toutes.some((i) => i.role || i.choix || i.utilisable === false);
-  const imgs = parRoles ? toutes.filter(imageUtilisable) : toutes;
+  // Photo IA créée pour un autre modèle de la génération (placement.js photosDesModeles) : jamais ici
+  const proprio = model.variantOf || model.id;
+  const imgs = (parRoles ? toutes.filter(imageUtilisable) : toutes).filter((img) => !img.modele || img.modele === proprio);
   const n = imgs.length;
   // Accueil des modèles récents : une photo déjà montrée n'est reprise qu'en dernier recours
   const unique = avecUnicite(model) && (page === 'index' || !page);
@@ -244,7 +246,7 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
     // Modèle parti d'un site de la bibliothèque : son propre tirage, et le haut de page pioche plus
     // largement parmi les images qui conviennent (pas la même photo en haut des 10 modèles)
     const choisir = model.reference?.id
-      ? distributeur(imgs, { graine: `${arch.id}:${model.reference.id}`, avecServices: servicesIllustres(m, brief, content, page), melange: true })
+      ? distributeur(imgs, { graine: `${arch.id}:${model.reference.id}`, avecServices: servicesIllustres(m, brief, content, page), melange: true, modele: model.variantOf || model.id })
       : distributeur(imgs, { graine: arch.id, avecServices: servicesIllustres(m, brief, content, page) });
     take = (k, kind = 'page', opts = {}) => {
       const eviter = new Set(vues || []);

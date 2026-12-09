@@ -52,7 +52,7 @@ export const CHECKS = [
 
 const extOf = (img) => (img.ext === 'png' ? 'png' : img.ext === 'webp' ? 'webp' : 'jpg');
 
-const CHAMPS_INFO = ['role', 'sujet', 'service', 'qualite', 'raison', 'w', 'h', 'choix'];
+const CHAMPS_INFO = ['role', 'sujet', 'service', 'qualite', 'raison', 'w', 'h', 'choix', 'modele'];
 
 // Ce que l'on sait d'une image (analyse des photos, rôle des images IA) : sert à la placer
 function avecInfos(rec, p, source) {

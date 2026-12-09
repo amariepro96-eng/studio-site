@@ -31,13 +31,14 @@ export async function api(path, { method = 'GET', body } = {}) {
   return json;
 }
 
-export async function uploadImage(url, blob, { kind = 'photo', alt = '', filename = 'image.jpg', batch = '', role = '', signal } = {}) {
+export async function uploadImage(url, blob, { kind = 'photo', alt = '', filename = 'image.jpg', batch = '', role = '', modele = '', signal } = {}) {
   const fd = new FormData();
   fd.append('file', blob, filename);
   fd.append('kind', kind);
   fd.append('alt', alt);
   if (batch) fd.append('batch', batch);
   if (role) fd.append('role', role);
+  if (modele) fd.append('modele', modele);
   let res;
   try {
     res = await fetch(url, { method: 'POST', body: fd, signal });

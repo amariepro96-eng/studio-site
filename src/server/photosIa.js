@@ -67,9 +67,9 @@ export function rangerInfos(r) {
 }
 
 // Image créée par l'IA : son rôle (d'après sa description) et sa taille
-export function infoImageIa(r, img, { role, buffer }) {
+export function infoImageIa(r, img, { role, buffer, modele = '' }) {
   const d = dimensions(buffer);
-  r.imageInfo = { ...(r.imageInfo || {}), [img.id]: { role: ROLES.includes(role) ? role : '', ...(d ? { w: d.w, h: d.h } : {}), ia: true } };
+  r.imageInfo = { ...(r.imageInfo || {}), [img.id]: { role: ROLES.includes(role) ? role : '', ...(d ? { w: d.w, h: d.h } : {}), ...(modele ? { modele } : {}), ia: true } };
   r.imageInfo = rangerInfos(r);
 }
 

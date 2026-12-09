@@ -103,6 +103,8 @@ function note(img, i, slot, st) {
   // lieu, produit, ambiance, geste) se départagent au hasard ; les photos du client gardent la priorité
   const ampleur = st.melange && (slot.kind === 'hero' || slot.kind === 'hero-bg') && !client ? 6 : 2.5;
   s += ((hashString(st.graine + ':' + (img.id || i)) % 1000) / 1000) * ampleur;
+  // La photo créée pour ce modèle va en haut de page (et sert ailleurs seulement en dernier recours)
+  if (img.modele && img.modele === st.modele) s += ['hero', 'hero-bg', 'duo', 'mosaic'].includes(slot.kind) ? 40 : -20;
   // Une image déjà placée ne revient que s'il ne reste rien d'autre
   s -= 100 * (st.uses[i] || 0);
   if (i === st.last) s -= 50;
@@ -111,9 +113,9 @@ function note(img, i, slot, st) {
 
 // Crée le « distributeur » d'images d'une page : choisir(type, { service }) renvoie l'indice de
 // l'image retenue dans la liste (ou un numéro d'illustration quand il n'y a aucune image).
-export function distributeur(imgs, { graine = '', avecServices = false, melange = false } = {}) {
+export function distributeur(imgs, { graine = '', avecServices = false, melange = false, modele = '' } = {}) {
   const n = imgs.length;
-  const st = { uses: new Array(n).fill(0), last: -1, graine, avecServices, melange, rangClient: new Map() };
+  const st = { uses: new Array(n).fill(0), last: -1, graine, avecServices, melange, modele, rangClient: new Map() };
   let r = 0;
   imgs.forEach((img, i) => img.source === 'client' && st.rangClient.set(i, r++));
   let illustration = 0;
@@ -159,4 +161,34 @@ export function imagesAFaire(prompts, photos, { cible = 10, max = 8 } = {}) {
   const vue = list.find((p) => p.role === 'lieu');
   if (!hautOk && vue && !res.includes(vue)) res = [vue, ...res];
   return res;
+}
+
+// Une photo IA par modèle de la génération, pour son haut de page : le sujet tourne parmi les
+// descriptions du site (vue du lieu, produit, ambiance, geste) et l'ambiance vient du site de la
+// bibliothèque dont le modèle part (reference.js). Rien pour les hauts de page sans photo.
+const SANS_PHOTO = new Set(['texte', 'carte']);
+const SUJETS = ['lieu', 'produit', 'ambiance', 'geste'];
+export function photosDesModeles(models = [], prompts = []) {
+  const parRole = (role) => (prompts || []).map((p, i) => ({ ...p, role: p.role || IMAGE_ROLES[i] })).filter((p) => p.prompt && p.role === role);
+  const out = [];
+  (models || [])
+    .filter((m) => m?.id && !m.variantOf && m.reference && !SANS_PHOTO.has(m.mise?.hero))
+    .forEach((m, i) => {
+      const liste = parRole(SUJETS[i % SUJETS.length]);
+      const base = liste[0] || parRole('lieu')[0] || (prompts || [])[0];
+      if (!base?.prompt) return;
+      const r = m.reference;
+      const c = r.couleurs || {};
+      const ambiance = Array.isArray(r.ambiance) && r.ambiance.length ? ` Mood: ${r.ambiance.join(', ')}.` : '';
+      const tons = c.bg ? ` Color grading in harmony with ${c.bg}${c.primary ? ' and ' + c.primary : ''}${luminanceHex(c.bg) < 0.2 ? ', low-key dark lighting' : ', bright airy lighting'}.` : '';
+      const cadre = ['cover', 'overlay', 'pied', 'panel'].includes(m.mise?.hero) ? ' Wide landscape shot with calm space for a headline.' : '';
+      out.push({ prompt: `${String(base.prompt).trim().replace(/[.\s]*$/, '.')}${ambiance}${tons}${cadre}`.slice(0, 590), alt: base.alt || '', role: SUJETS[i % SUJETS.length] === 'geste' ? 'geste' : base.role || 'lieu', modele: m.id });
+    });
+  return out;
+}
+function luminanceHex(h) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(h || ''));
+  if (!m) return 1;
+  const c = [0, 2, 4].map((k) => parseInt(m[1].slice(k, k + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }

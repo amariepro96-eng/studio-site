@@ -219,6 +219,7 @@ export function adnDeFiche(fiche) {
     url: /^https?:\/\//.test(String(fiche.url || '')) ? S(fiche.url, 200) : '',
     style: ARCHETYPE_MAP[a.styleProche] ? a.styleProche : '',
     trame: S(a.trameProche, 24),
+    ambiance: (Array.isArray(a.ambiance) ? a.ambiance : []).map((x) => S(x, 40)).filter(Boolean).slice(0, 4),
     polices: { titre, texte },
     titre: {
       graisse: num(titreD.graisse),
@@ -252,6 +253,7 @@ export function nettoyerReference(x) {
     url: /^https?:\/\//.test(String(x.url || '')) ? S(x.url, 200) : '',
     style: ARCHETYPE_MAP[x.style] ? x.style : '',
     trame: S(x.trame, 24),
+    ambiance: (Array.isArray(x.ambiance) ? x.ambiance : []).map((y) => S(y, 40)).filter(Boolean).slice(0, 4),
     polices: { titre: pol(x.polices?.titre, 'titre'), texte: pol(x.polices?.texte, 'texte') },
     titre: {
       graisse: num(x.titre?.graisse),
