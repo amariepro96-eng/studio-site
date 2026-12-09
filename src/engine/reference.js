@@ -200,6 +200,24 @@ function couleursDe(design = {}, palette = []) {
 
 // ---------- Fiche d'un site → « ADN » gardé dans le modèle ----------
 // fiche : la fiche complète de la bibliothèque (analyse de l'IA + relevé de la page)
+// Allure du haut de page du site, lue dans la description de sa mise en page (analyse de l'agent
+// Inspiration) : sans photo, avec une carte d'exemple, photo ou vidéo plein écran, deux colonnes,
+// illustration encadrée, centré, plusieurs photos. '' si rien de net.
+export const HAUTS_DE_PAGE = ['texte', 'carte', 'plein', 'deux', 'cadre', 'centre', 'mosaique'];
+export function hautDePage(analyse = {}) {
+  const lignes = (Array.isArray(analyse.miseEnPage) ? analyse.miseEnPage : [analyse.miseEnPage]).map((l) => String(l || '').toLowerCase());
+  const l = lignes.find((x) => /haut de (la )?page|premier écran|en-tête|accueil s'ouvre|ouvre sur/.test(x)) || lignes[0] || '';
+  if (!l) return '';
+  if (/sans (bandeau ni )?(photo|image)|aucune (photo|image)|animation|uniquement (du |de )?texte|que du texte|texte seul|titre seul|typographi/.test(l)) return 'texte';
+  if (/carte|maquette|capture|aperçu|exemple|interface|tableau de bord|écran d['’]appli/.test(l) && !/photo plein|vidéo plein/.test(l)) return 'carte';
+  if (/(plein écran|pleine largeur|pleine page|toute la largeur|en fond|sur (une |la )?(grande )?(photo|vidéo|image))/.test(l)) return 'plein';
+  if (/mosaïque|collage|plusieurs photos|grille de photos|trois photos|deux photos/.test(l)) return 'mosaique';
+  if (/illustration|encadr|cadre/.test(l)) return 'cadre';
+  if (/deux colonnes|à gauche.*à droite|à droite.*à gauche|côte à côte|moitié/.test(l)) return 'deux';
+  if (/centr/.test(l)) return 'centre';
+  return '';
+}
+
 export function adnDeFiche(fiche) {
   if (!fiche?.id) return null;
   const a = fiche.analyse || {};
@@ -220,6 +238,7 @@ export function adnDeFiche(fiche) {
     style: ARCHETYPE_MAP[a.styleProche] ? a.styleProche : '',
     trame: S(a.trameProche, 24),
     ambiance: (Array.isArray(a.ambiance) ? a.ambiance : []).map((x) => S(x, 40)).filter(Boolean).slice(0, 4),
+    haut: hautDePage(a),
     polices: { titre, texte },
     titre: {
       graisse: num(titreD.graisse),
@@ -254,6 +273,7 @@ export function nettoyerReference(x) {
     style: ARCHETYPE_MAP[x.style] ? x.style : '',
     trame: S(x.trame, 24),
     ambiance: (Array.isArray(x.ambiance) ? x.ambiance : []).map((y) => S(y, 40)).filter(Boolean).slice(0, 4),
+    haut: HAUTS_DE_PAGE.includes(x.haut) ? x.haut : '',
     polices: { titre: pol(x.polices?.titre, 'titre'), texte: pol(x.polices?.texte, 'texte') },
     titre: {
       graisse: num(x.titre?.graisse),

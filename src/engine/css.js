@@ -738,11 +738,25 @@ export const MISE_CSS = `
 .badge-tournant text{font-size:12px;font-weight:700;letter-spacing:1.5px;fill:currentColor;font-family:var(--font-body)}
 .bt-coeur{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--on-primary);color:var(--primary)}
 @keyframes bt-tourne{to{transform:rotate(360deg)}}
+/* Hauts de page repris d'un site de référence : titre seul (sans photo), texte et carte des offres */
+.hero-texte .hero-inner{padding-block:clamp(72px,11vw,168px) clamp(56px,8vw,120px)}
+.hero-texte h1{font-size:var(--h1-big);max-width:15ch;margin:0 0 clamp(28px,4vw,56px)}
+.texte-pied{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(20px,4vw,64px);align-items:end;border-top:1px solid var(--line-soft);padding-top:clamp(20px,2.4vw,32px)}
+.texte-pied .lead{margin:0;max-width:52ch}
+.texte-pied .hero-actions{margin:0}
+.hero-carte .hero-inner{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,5vw,80px);align-items:center;padding-block:clamp(56px,8vw,120px)}
+.hc-carte{background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:clamp(22px,2.6vw,36px);box-shadow:0 28px 60px -32px rgba(0,0,0,.35)}
+.hc-titre{font-family:var(--font-display);font-weight:var(--display-weight);font-size:1.15rem;margin:0 0 14px}
+.hc-carte ul{list-style:none;margin:0 0 18px;padding:0}
+.hc-carte li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:13px 0;border-top:1px solid var(--line-soft)}
+.hc-carte li:first-child{border-top:0}
+.hc-prix{font-weight:600;color:var(--primary);white-space:nowrap}
+.hc-lien{display:inline-flex;gap:6px;align-items:center;font-weight:600;color:var(--primary);text-decoration:none}
 @media (prefers-reduced-motion:reduce){.badge-tournant svg{animation:none}}
 @media (max-width:900px){
 .hero-arche .hero-inner{grid-template-columns:1fr}
 .arche{max-width:420px}
-.affiche-bas,.mast-ligne,.sc-milieu,.pied-haut{grid-template-columns:1fr}
+.affiche-bas,.mast-ligne,.sc-milieu,.pied-haut,.texte-pied,.hero-carte .hero-inner{grid-template-columns:1fr}
 .portes{grid-template-columns:1fr}
 .gal-asym{grid-template-columns:1fr 1fr}
 .gal-asym .gal-item:first-child{grid-column:1/-1;grid-row:auto}
