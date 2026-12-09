@@ -3,7 +3,7 @@ import { ARCHETYPES, ARCHETYPE_MAP } from './archetypes.js';
 import { COMPOSITIONS, DECO_SHAPES, DIVIDER_PATHS } from './compositions.js';
 import { flavorOf, applyFlavor, applyFlavorComp } from './flavors.js';
 import { BASE_CSS, ESPACE_CSS, MISE_CSS } from './css.js';
-import { miseValide, modulesDeTrame, HEROS_MISE, herosDuStyle } from './trames.js';
+import { miseValide, modulesDeTrame, HEROS_MISE, herosDuStyle, HEROS_DE_REFERENCE } from './trames.js';
 import { art } from './art.js';
 import { icon } from './icons.js';
 import { esc, rng, pick, formatPrice, priceNumber, slugify, lines, hashString } from './util.js';
@@ -52,7 +52,9 @@ export function resolveModel(model) {
   // Mise en page propre à ce modèle dans sa génération (trames.js) ; absente sur les sites d'avant
   const mise = miseValide(model.mise) ? model.mise : null;
   const pools = { ...arch.variants, hero: mise ? herosDuStyle(arch.id, comp.heroes) : comp.heroes };
-  for (const [k, list] of Object.entries(pools)) variants[k] = model.variants?.[k] || (k === 'hero' && mise?.hero && list.includes(mise.hero) ? mise.hero : choose(list));
+  // Haut de page repris du site de référence (content.js) : permis même hors de la liste du style
+  const heroDuSite = mise?.heroRef && HEROS_DE_REFERENCE.includes(mise.hero);
+  for (const [k, list] of Object.entries(pools)) variants[k] = model.variants?.[k] || (k === 'hero' && mise?.hero && (heroDuSite || list.includes(mise.hero)) ? mise.hero : choose(list));
   // Recette : l'enchaînement des sections de la page d'accueil
   let tokens;
   let recipeIndex = 0;
@@ -482,6 +484,18 @@ function hero(ctx, impose) {
   ctx.textes?.noter(String(ed.titre || '').trim() || m.headline || c.hero?.headline || c.brand?.tagline, String(ed.sous || '').trim() || m.subheadline || c.hero?.subheadline || c.brand?.short || brief.description);
   if (HEROS_MISE.includes(v)) return heroTendance(ctx, v, { h, sub, actions, dc });
   switch (v) {
+    // Repris d'un site de référence sans photo en haut de page : le titre seul, en très grand
+    case 'texte':
+      return `<section class="hero hero-texte">${dc}<div class="wrap hero-inner"><h1>${h}</h1><div class="texte-pied"><p class="lead">${sub}</p>${actions}</div></div></section>`;
+    // Repris d'un site qui montre une carte d'exemple à côté du texte : la carte de ses offres
+    case 'carte': {
+      const offres = (c.services || []).filter((x) => x?.name).slice(0, 4);
+      if (offres.length < 2) return hero(ctx, 'split');
+      const lignes = offres
+        .map((x) => `<li><span class="hc-nom">${esc(x.name)}</span>${x.price !== null && x.price !== undefined && x.price !== '' ? `<span class="hc-prix">${esc(formatPrice(x.price))}</span>` : ''}</li>`)
+        .join('');
+      return `<section class="hero hero-carte">${dc}<div class="wrap hero-inner"><div>${text}</div><div class="hc-carte"><p class="hc-titre">${esc(c.servicesTitle || servicesLabel(brief))}</p><ul>${lignes}</ul><a class="hc-lien" ${cta.href}>${esc(cta.label)} ${icon('arrow', { size: 16 })}</a></div></div></section>`;
+    }
     case 'overlay':
       return `<section class="hero hero-overlay"><div class="hero-bg visual">${visualInner(take(1, 'hero-bg')[0])}</div><div class="wrap hero-inner">${text}</div></section>`;
     case 'cover':
