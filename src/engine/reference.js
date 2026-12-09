@@ -259,6 +259,47 @@ export function adnDeFiche(fiche) {
   return r.polices.titre || r.couleurs || r.titre.taille ? r : null;
 }
 
+// Ce que l'IA lit d'un site avant d'écrire le modèle qui s'en inspire (jamais gardé dans le modèle :
+// nettoyerReference ne le garde pas). Que des idées et des qualités, aucun texte du site.
+export function notesDeFiche(fiche) {
+  const a = fiche?.analyse || {};
+  const L = (x, n, m) => (Array.isArray(x) ? x : []).map((y) => S(y, m)).filter(Boolean).slice(0, n);
+  return {
+    resume: S(a.resume, 300),
+    ambiance: L(a.ambiance, 4, 40),
+    miseEnPage: L(a.miseEnPage, 4, 160),
+    atouts: L(a.atouts, 3, 160),
+    trouvailles: (Array.isArray(a.trouvailles) ? a.trouvailles : []).filter((t) => t?.titre).slice(0, 2).map((t) => ({ titre: S(t.titre, 70), description: S(t.description || t.idee, 180) })),
+  };
+}
+
+// Texte donné à l'IA qui écrit les 10 propositions : un site par proposition, dans l'ordre
+export function sitesTexte(refs) {
+  const liste = (Array.isArray(refs) ? refs : []).filter((r) => r?.id);
+  if (!liste.length) return '';
+  const blocs = liste.map((r, i) => {
+    const n = r.notes || {};
+    const fond = r.couleurs ? (luminance(r.couleurs.bg) < 0.2 ? 'fond sombre' : 'fond clair') : '';
+    const allure = [fond, r.polices?.titre ? `titres en ${estSerif(r.polices.titre) ? 'police à empattements' : 'police sans empattements'}${r.titre?.capitales ? ' en capitales' : ''}` : '', r.boutons ? `boutons ${r.boutons === 'pilule' ? 'en pilule' : r.boutons === 'carre' ? 'carrés' : 'arrondis'}` : '']
+      .filter(Boolean)
+      .join(', ');
+    const L = [`Site n°${i + 1} : ${r.nom || r.domaine}${r.domaine && r.nom !== r.domaine ? ` (${r.domaine})` : ''}`];
+    if (String(r.id).startsWith('geant:')) L.push("- Site très connu : inspire-toi de l'esprit et du ton que tu lui connais.");
+    if (r.style) L.push(`- Direction la plus proche : ${r.style}`);
+    if (n.ambiance?.length) L.push(`- Ambiance : ${n.ambiance.join(', ')}`);
+    if (allure) L.push(`- Allure : ${allure}`);
+    if (n.resume) L.push(`- Ce qu'il fait bien : ${n.resume}`);
+    if (n.miseEnPage?.length) L.push(`- Mise en page : ${n.miseEnPage.join(' ; ')}`);
+    if (n.atouts?.length) L.push(`- Atouts à reprendre : ${n.atouts.join(' ; ')}`);
+    if (n.trouvailles?.length) L.push(`- Idées originales : ${n.trouvailles.map((t) => t.titre + (t.description ? ` (${t.description})` : '')).join(' ; ')}`);
+    return L.join('\n');
+  });
+  return `<sites>
+Chaque proposition s'inspire d'un site différent de la bibliothèque de l'agence. La proposition n°1 suit le site n°1, la n°2 le site n°2, et ainsi de suite.
+${blocs.join('\n\n')}
+</sites>`;
+}
+
 // Contrôle d'un ADN venu du navigateur (modèle enregistré) : rien d'autre que des valeurs simples
 export function nettoyerReference(x) {
   if (!x || typeof x !== 'object' || !x.id) return null;
