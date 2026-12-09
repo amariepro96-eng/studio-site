@@ -14,6 +14,7 @@ import { balisesSeo } from './seo.js';
 import { appliquerReglages, paletteDuFond } from './reglages.js';
 import { apparenceDuSite, habiller, reglagesDe, BORNES_AGENCE } from './apparence.js';
 import { accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsDePage, pageEditee, clePhotosPage } from './edition.js';
+import { avecUnicite, nettoyerTrame, finDuModele, suiviTextes, HEROS_NOM_GEANT } from './unicite.js';
 
 const SERIF_FONTS = ['Fraunces', 'Cormorant Garamond', 'Young Serif', 'Lora', 'Alfa Slab One', 'Marcellus', 'Shippori Mincho', 'Playfair Display', 'Source Serif 4', 'Instrument Serif', 'Libre Caslon Display', 'Libre Caslon Text', 'Bodoni Moda', 'Cinzel', 'DM Serif Display', 'Alegreya', 'Zilla Slab', 'Gilda Display', 'EB Garamond', 'Libre Baskerville', 'Abril Fatface', 'Limelight', 'Prata', 'Italiana'];
 const LIGHT_ART = ['serif', 'soft', 'grid', 'leaf', 'blob', 'arch', 'confetti', 'sunset'];
@@ -60,6 +61,13 @@ export function resolveModel(model) {
     });
   }
   variants.recipe = recipeIndex;
+  // Anti-répétition (modèles générés depuis cette mise à jour) : chaque info une seule fois,
+  // pas deux blocs du même genre à la suite, une fin de page propre au modèle (unicite.js)
+  if (avecUnicite(model)) {
+    const net = nettoyerTrame(tokens, { heroV: variants.hero, fin: finDuModele(model) });
+    tokens = net.tokens;
+    if (net.sansGrandNomEnBas && variants.footer === 'big') variants.footer = 'columns';
+  }
   variants.sections = tokens.map((x) => x.name + (x.v ? ':' + x.v : '')).join(',');
   const offerTok = tokens.find((x) => x.name === 'offer');
   const offerVariant = offerTok?.v || variants.services;
@@ -212,12 +220,15 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
   const parRoles = toutes.some((i) => i.role || i.choix || i.utilisable === false);
   const imgs = parRoles ? toutes.filter(imageUtilisable) : toutes;
   const n = imgs.length;
+  // Accueil des modèles récents : une photo déjà montrée n'est reprise qu'en dernier recours
+  const unique = avecUnicite(model) && (page === 'index' || !page);
+  const vues = unique ? new Set() : null;
   let take;
   if (parRoles) {
     // Chaque emplacement (haut de page, service, à propos, galerie…) prend l'image qui lui va le mieux
     const choisir = distributeur(imgs, { graine: arch.id, avecServices: servicesIllustres(m, brief, content, page) });
     take = (k, kind = 'page', opts = {}) => {
-      const eviter = new Set();
+      const eviter = new Set(vues || []);
       return Array.from({ length: k }, () => {
         const i = choisir(kind, { ...opts, eviter });
         eviter.add(i);
@@ -244,6 +255,18 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
       imposees = (ids || []).map((id) => parId.get(id)).filter((i) => i !== undefined);
     };
   }
+  if (vues) {
+    const brut = take;
+    take = (k, kind, opts) => {
+      const out = brut(k, kind, opts);
+      if (n) out.forEach((i) => vues.add(((i % n) + n) % n));
+      return out;
+    };
+    take.imposer = brut.imposer;
+  }
+  // Photos encore jamais montrées sur la page (sans photo : aucune, les illustrations ne se répètent pas)
+  // (pas sur un accueil réglé à la main dans l'éditeur : chaque section choisie reste affichée)
+  const neuves = () => (vues && !accueil ? (n ? n - vues.size : 0) : Infinity);
   const imposer = (ids) => take.imposer?.(ids);
   const takeDistinct = (k, kind) => take(n ? Math.min(k, n) : k, kind);
 
@@ -261,7 +284,11 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
   const name = content.brand?.name || brief.businessName || 'Votre entreprise';
   const accueil = page === 'index' || !page ? accueilEdite(content, model) : null;
   const lie = accueilLie(content, model);
-  return { brief, content, m, arch, t, pages, has, link, visual, visualInner, imgAt, take, takeDistinct, imposer, accueil, lie, editeur: editeur || null, mode, page, name, imgs, jour: jourValide(jour) ? jour : aujourdhui() };
+  // Textes déjà écrits sur la page : une même phrase n'est pas répétée d'un bloc à l'autre
+  const textes = unique ? suiviTextes() : null;
+  const premier = (cands) => cands.find((x) => String(x || '').trim()) || '';
+  const neuf = (...cands) => (textes ? textes.neuf(...cands) || (accueil ? premier(cands) : '') : premier(cands));
+  return { brief, content, m, arch, t, pages, has, link, visual, visualInner, imgAt, take, takeDistinct, imposer, accueil, lie, unique, textes, neuf, neuves, editeur: editeur || null, mode, page, name, imgs, jour: jourValide(jour) ? jour : aujourdhui() };
 }
 
 // Éditeur : repère chaque section dans l'aperçu (clic pour la choisir) ; rien de tout ça dans le site publié
@@ -437,6 +464,7 @@ function hero(ctx, impose) {
   const actions = `<div class="hero-actions"><a class="btn" ${cta.href}>${esc(cta.label)}</a>${sc ? `<a class="btn ghost" ${sc.href}>${esc(sc.label)}</a>` : ''}</div>`;
   const text = `<h1>${h}</h1><p class="lead">${sub}</p>${actions}`;
   const dc = deco(ctx, 'hero');
+  ctx.textes?.noter(String(ed.titre || '').trim() || m.headline || c.hero?.headline || c.brand?.tagline, String(ed.sous || '').trim() || m.subheadline || c.hero?.subheadline || c.brand?.short || brief.description);
   if (HEROS_MISE.includes(v)) return heroTendance(ctx, v, { h, sub, actions, dc });
   switch (v) {
     case 'overlay':
@@ -518,7 +546,8 @@ function heroTendance(ctx, v, { h, sub, actions, dc }) {
 
 function marquee(ctx) {
   const { content: c, name } = ctx;
-  const words = [name, ...(c.highlights || []).map((h) => h.title)].filter(Boolean).slice(0, 4);
+  // Modèles récents : pas le nom (déjà dans l'en-tête) ni une phrase déjà écrite dans le haut de page
+  const words = (ctx.unique ? [c.brand?.tagline, ...(c.highlights || []).map((h) => h.title)].filter((w) => w && !ctx.textes.dejaVu(w)) : [name, ...(c.highlights || []).map((h) => h.title)]).filter(Boolean).slice(0, 4);
   const set = words.map((w) => `<span>${esc(w)}</span>`).join('');
   return `<div class="marquee" aria-hidden="true"><div class="marquee-track">${set}${set}${set}${set}</div></div>`;
 }
@@ -527,7 +556,7 @@ function marquee(ctx) {
 
 function statement(ctx, alt, v = 'left') {
   const c = ctx.content;
-  const text = c.statement || c.about?.quote || c.brand?.short;
+  const text = ctx.neuf(c.statement, c.about?.quote, c.brand?.short);
   if (!text) return '';
   return `<section class="${sec(alt, `statement statement-${v}`)}">${deco(ctx, 'statement')}<div class="wrap"><p class="statement-text">${esc(text)}</p></div></section>`;
 }
@@ -667,15 +696,23 @@ function aboutTeaser(ctx, alt, v) {
   v = v || m.variants.about;
   const more = has('a-propos') ? `<a class="link-arrow" ${link('a-propos')}>Notre histoire ${icon('arrow', { size: 18 })}</a>` : '';
   if (v === 'quote') {
-    return `<section class="${sec(alt)}"><div class="wrap about-quote"><blockquote>${esc(a.quote || a.intro)}</blockquote>${more}</div></section>`;
+    const q = ctx.neuf(a.quote, a.intro);
+    if (!q) return ctx.unique ? '' : `<section class="${sec(alt)}"><div class="wrap about-quote"><blockquote>${esc(a.quote || a.intro)}</blockquote>${more}</div></section>`;
+    return `<section class="${sec(alt)}"><div class="wrap about-quote"><blockquote>${esc(q)}</blockquote>${more}</div></section>`;
   }
-  return `<section class="${sec(alt)}"><div class="wrap about-split">${visual('about-visual', ctx.take(1, 'about')[0])}<div><h2>${esc(a.title || 'Qui sommes-nous')}</h2><p class="lead">${esc(a.intro)}</p>${more}</div></div></section>`;
+  const intro = ctx.unique ? ctx.neuf(a.intro, a.quote) : a.intro;
+  return `<section class="${sec(alt)}"><div class="wrap about-split">${visual('about-visual', ctx.take(1, 'about')[0])}<div><h2>${esc(a.title || 'Qui sommes-nous')}</h2>${intro ? `<p class="lead">${esc(intro)}</p>` : ''}${more}</div></div></section>`;
 }
 
 function gallery(ctx, alt, v = 'grid', { title } = {}) {
   const { imgs, content: c } = ctx;
   if (imgs.length < 3) return '';
-  const want = { masonry: 6, grid: 6, strip: 8, polaroid: 5, bento: 4, asym: 5, eventail: 6 }[v] || 6;
+  let want = { masonry: 6, grid: 6, strip: 8, polaroid: 5, bento: 4, asym: 5, eventail: 6 }[v] || 6;
+  // Accueil récent : seulement des photos pas encore montrées, au moins 3
+  if (ctx.unique) {
+    want = Math.min(want, ctx.neuves());
+    if (want < 3) return '';
+  }
   let slots = ctx.takeDistinct(want, 'gallery');
   if (v === 'grid' && slots.length > 3 && slots.length < 6) slots = slots.slice(0, 3);
   const ratios = ['4/5', '1/1', '3/4', '4/3', '1/1', '4/5'];
@@ -693,11 +730,14 @@ function gallery(ctx, alt, v = 'grid', { title } = {}) {
 
 function band(ctx, v = 'plain') {
   const { content: c } = ctx;
+  // Bande de photos : seulement avec des photos pas encore montrées sur la page
+  if ((v === 'duo' || v === 'plain') && ctx.neuves() < (v === 'duo' ? 2 : 1)) return '';
   if (v === 'duo') {
     const s = ctx.take(2, 'duo');
     return `<section class="band band-duo">${ctx.visual('', s[0])}${ctx.visual('', s[1])}</section>`;
   }
-  const q = c.about?.quote || c.statement;
+  const q = v === 'quote' ? ctx.neuf(c.about?.quote, c.statement) : '';
+  if (v === 'quote' && !q && ctx.unique) return '';
   if (v === 'quote' && q) {
     return `<section class="band band-quote"><div class="band-bg visual">${ctx.visualInner(ctx.take(1, 'band')[0])}</div><div class="wrap band-inner"><blockquote>${esc(q)}</blockquote></div></section>`;
   }
@@ -738,7 +778,25 @@ function contactLinks(ctx) {
 function ctaVariant(ctx, v) {
   v = v || ctx.m.variants.cta;
   if (v === 'split' && !contactLinks(ctx).length) v = 'boxed';
+  if (v === 'visite' && !infosVisite(ctx).length) v = ctx.m.variants.cta === 'split' ? 'boxed' : ctx.m.variants.cta || 'boxed';
   return v;
+}
+
+// Infos utiles pour venir : adresse, horaires, téléphone, e-mail
+function infosVisite(ctx) {
+  const { brief } = ctx;
+  const items = [];
+  if (brief.address) items.push(['Adresse', `<a href="${mapsHref(brief.address)}" target="_blank" rel="noopener">${esc(brief.address)}</a>`]);
+  if (brief.hours) items.push(['Horaires', `<p>${multi(brief.hours)}</p>`]);
+  if (brief.phone) items.push(['Téléphone', `<a href="${telHref(brief.phone)}">${esc(brief.phone)}</a>`]);
+  if (brief.email && items.length < 3) items.push(['E-mail', `<a href="mailto:${esc(brief.email)}">${esc(brief.email)}</a>`]);
+  return items.length >= 2 ? items : [];
+}
+
+// Fin de page « visite » : l'invitation et les infos pratiques réunies dans un seul bloc
+function ctaVisite(ctx, { title, text, cta, alt }) {
+  const items = infosVisite(ctx);
+  return `<section class="${sec(alt, 'cta-visite')}"><div class="wrap visite"><div class="visite-appel"><h2>${title}</h2>${text ? `<p class="lead">${text}</p>` : ''}<a class="btn" ${cta.href}>${esc(cta.label)}</a></div><dl class="visite-infos">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div></section>`;
 }
 
 function ctaBlock(ctx, v, alt = false) {
@@ -747,7 +805,9 @@ function ctaBlock(ctx, v, alt = false) {
   const title = esc(c.ctaBand?.title || 'Parlons de votre projet');
   const text = c.ctaBand?.text ? esc(c.ctaBand.text) : '';
   v = ctaVariant(ctx, v);
+  if (v === 'image' && ctx.neuves() < 1) v = 'band';
   const links = contactLinks(ctx);
+  if (v === 'visite') return ctaVisite(ctx, { title, text, cta, alt });
   if (v === 'boxed') {
     return `<section class="${sec(alt, 'cta-boxed')}"><div class="wrap"><div class="cta-box"><div><h2>${title}</h2>${text ? `<p>${text}</p>` : ''}</div><a class="btn" ${cta.href}>${esc(cta.label)}</a></div></div></section>`;
   }
@@ -805,6 +865,8 @@ function footer(ctx) {
     brief.email ? `<li><a href="mailto:${esc(brief.email)}">${esc(brief.email)}</a></li>` : '',
     brief.address ? `<li>${esc(brief.address)}</li>` : '',
   ].join('');
+  // Grand bas de page des modèles récents : les horaires y sont aussi (la page ne les répète plus ailleurs)
+  const horairesBig = avecUnicite(m) && brief.hours ? `<li>${multi(brief.hours)}</li>` : '';
   const credits = imgs.some((i) => i.source === 'unsplash') ? ` · Photos : <a href="https://unsplash.com/?utm_source=studio_site&utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>` : '';
   const bottom = `<div class="footer-bottom"><span>© ${year} ${esc(name)}</span><span><a ${link('mentions-legales')}>Mentions légales</a>${credits}</span></div>`;
   const nl = newsletter(ctx);
@@ -813,7 +875,7 @@ function footer(ctx) {
     const longest = Math.max(4, ...String(name).split(/\s+/).map((w) => w.length));
     const em = ctx.arch.id === 'audacieux' ? 1.2 : ctx.arch.tokens.case === 'uppercase' ? 0.92 : 0.7; // largeur moyenne d'une lettre
     const fs = `min(${Math.min(11, 88 / (longest * em)).toFixed(2)}vw,${Math.min(10, 1100 / (longest * em) / 16).toFixed(2)}rem)`;
-    return `<footer class="site-footer footer-big"><div class="wrap"><p class="big-word" style="font-size:${fs}">${esc(name)}</p><div class="footer-row"><ul>${pageLinks}</ul><div>${contact ? `<ul>${contact}</ul>` : ''}${socials(ctx)}${nl}</div></div>${bottom}</div></footer>`;
+    return `<footer class="site-footer footer-big"><div class="wrap"><p class="big-word" style="font-size:${fs}">${esc(name)}</p><div class="footer-row"><ul>${pageLinks}</ul><div>${contact || horairesBig ? `<ul>${contact}${horairesBig}</ul>` : ''}${socials(ctx)}${nl}</div></div>${bottom}</div></footer>`;
   }
   const fourth = nl
     ? `<div><h4>Newsletter</h4><p>Les nouveautés, quelques fois par an.</p>${nl}</div>`
@@ -836,7 +898,7 @@ function cartUi(ctx) {
 // Une phrase avec de petites photos glissées entre les mots
 function motsImages(ctx, alt) {
   const c = ctx.content;
-  const texte = String(c.statement || c.about?.quote || c.brand?.tagline || '').trim();
+  const texte = String(ctx.neuf(c.statement, c.about?.quote, c.brand?.tagline) || '').trim();
   const mots = texte.split(/\s+/).filter(Boolean);
   if (mots.length < 6 || ctx.imgs.length < 2) return '';
   const s = ctx.take(2, 'mots');
@@ -871,16 +933,17 @@ function portes(ctx, alt) {
 // Manifeste : bande de la couleur principale, grand texte en capitales
 function manifeste(ctx) {
   const c = ctx.content;
-  const texte = c.about?.quote || c.statement || c.brand?.tagline;
+  const texte = ctx.neuf(c.about?.quote, c.statement, c.brand?.tagline);
   if (!texte) return '';
-  const intro = c.about?.intro ? `<p class="mf-intro">${esc(String(c.about.intro).slice(0, 320))}</p>` : '';
+  const intro = c.about?.intro && !ctx.textes?.dejaVu(c.about.intro) ? `<p class="mf-intro">${esc(String(c.about.intro).slice(0, 320))}</p>` : '';
   return `<section class="manifeste"><div class="wrap"><span class="mf-etiquette">${esc(c.about?.title || 'Notre engagement')}</span><p class="mf-texte">${esc(texte)}</p><span class="mf-orn" aria-hidden="true">✳ ✳ ✳</span>${intro}</div></section>`;
 }
 
 // Le nom en très grand, en contour, sur toute la largeur
 function grandMot(ctx, alt) {
   const { name, content: c } = ctx;
-  return `<section class="${sec(alt, 'grand-mot')}"><div class="wrap">${motGeant(name, 'gm-mot')}${c.brand?.tagline ? `<p class="gm-ligne">${esc(c.brand.tagline)}</p>` : ''}</div></section>`;
+  const ligne = ctx.neuf(c.brand?.tagline);
+  return `<section class="${sec(alt, 'grand-mot')}"><div class="wrap">${motGeant(name, 'gm-mot')}${ligne ? `<p class="gm-ligne">${esc(ligne)}</p>` : ''}</div></section>`;
 }
 
 // ---------- Modules de mise en page : deux blocs côte à côte, sommaire du site ----------
@@ -893,7 +956,8 @@ function demiBloc(ctx, kind) {
       const a = c.about || {};
       if (!a.intro && !a.title) return '';
       const more = has('a-propos') ? `<a class="link-arrow" ${link('a-propos')}>Notre histoire ${icon('arrow', { size: 18 })}</a>` : '';
-      return `<h2>${esc(a.title || 'Qui sommes-nous')}</h2><p class="lead">${esc(a.intro || '')}</p>${more}`;
+      const intro = ctx.unique ? ctx.neuf(a.intro, a.quote) : a.intro || '';
+      return `<h2>${esc(a.title || 'Qui sommes-nous')}</h2>${intro || !ctx.unique ? `<p class="lead">${esc(intro)}</p>` : ''}${more}`;
     }
     case 'highlights': {
       const items = (c.highlights || []).slice(0, 4);
@@ -927,11 +991,12 @@ function demiBloc(ctx, kind) {
         .join('')}</ol>`;
     }
     case 'statement': {
-      const text = c.statement || c.about?.quote || c.brand?.short;
+      const text = ctx.neuf(c.statement, c.about?.quote, c.brand?.short);
       return text ? `<p class="statement-text">${esc(text)}</p>` : '';
     }
     case 'visual':
-      return ctx.visual('duo-visual', ctx.take(1, 'duo')[0]);
+      // Pas de photo déjà vue plus haut à côté d'un texte : l'autre moitié passe seule
+      return ctx.neuves() < 1 ? '' : ctx.visual('duo-visual', ctx.take(1, 'duo')[0]);
     default:
       return '';
   }
@@ -1026,7 +1091,8 @@ function homeBody(ctx) {
   // Rythme de la mise en page : bandes alternées (par défaut), filets (fond uni), panneaux (tous « alt »)
   const rythme = m.mise?.rythme || 'bandes';
   const plain = (fn) => {
-    const alt = rythme === 'filets' ? false : rythme === 'cartes' ? true : altNext;
+    // Panneaux : un bloc sur deux seulement sur l'accueil récent (pas une pile de cadres identiques)
+    const alt = rythme === 'filets' ? false : rythme === 'cartes' ? (ctx.unique ? altNext : true) : altNext;
     const html = fn(alt);
     if (!html) return;
     push(html, alt ? 'surface' : 'bg');
@@ -1095,7 +1161,8 @@ function homeBody(ctx) {
         plain((alt) => reviewsBlock(ctx, alt));
         break;
       case 'cta': {
-        const cv = ctaVariant(ctx, v);
+        let cv = ctaVariant(ctx, v);
+        if (cv === 'image' && ctx.neuves() < 1) cv = 'band';
         if (cv === 'band') push(ctaBlock(ctx, cv), 'primary');
         else if (cv === 'image') push(ctaBlock(ctx, cv), 'image');
         else plain((alt) => ctaBlock(ctx, cv, alt));

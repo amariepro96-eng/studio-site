@@ -182,6 +182,16 @@ ul{padding-left:1.1em}
 .cta-split h2{font-size:var(--h2)}
 .cta-split .cta-contact{display:grid;gap:14px;padding:28px;border-radius:var(--radius);background:var(--surface)}
 .cta-split .cta-contact a{text-decoration:none;display:flex;gap:10px;align-items:center;font-weight:600}
+/* Fin de page « visite » : l'invitation à gauche, l'adresse, les horaires et le téléphone à droite, séparés par des filets */
+.cta-visite .visite{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:start}
+.cta-visite h2{font-size:var(--h2);margin-bottom:.3em}
+.cta-visite .lead{color:var(--muted);margin-bottom:1.4em}
+.cta-visite .visite-infos{margin:0;display:grid;border-top:1px solid var(--line-soft)}
+.cta-visite .visite-infos>div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:16px;padding:18px 0;border-bottom:1px solid var(--line-soft)}
+.cta-visite dt{color:var(--muted)}
+.cta-visite dd{margin:0;font-weight:600}
+.cta-visite dd p{margin:0;font-weight:500}
+.cta-visite dd a{text-decoration:none}
 
 /* Infos pratiques */
 .info-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:28px}
@@ -291,7 +301,7 @@ ul{padding-left:1.1em}
   .menu-open .mobile-menu{display:grid;gap:4px}
   .mobile-menu a{text-decoration:none;font-size:1.15rem;padding:12px 0;border-bottom:1px solid var(--line-soft)}
   .mobile-menu .btn{margin-top:16px;border-bottom:0}
-  .hero-split .hero-inner,.hero-framed .hero-inner,.hero-mosaic .hero-inner,.about-split,.svc-alternate .alt-row,.contact-grid,.prose-grid,.cta-split .cta-inner,.cta-boxed .cta-box{grid-template-columns:1fr}
+  .hero-split .hero-inner,.hero-framed .hero-inner,.hero-mosaic .hero-inner,.about-split,.svc-alternate .alt-row,.contact-grid,.prose-grid,.cta-split .cta-inner,.cta-boxed .cta-box,.cta-visite .visite{grid-template-columns:1fr}
   .hero-split .hero-visual{aspect-ratio:4/3}
   .hero-bigtype .hero-row{grid-template-columns:1fr}
   .hero-bigtype .hero-visual{aspect-ratio:16/10}
