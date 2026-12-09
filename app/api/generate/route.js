@@ -5,8 +5,9 @@ import { schemaFor } from '../../../src/engine/schemas.js';
 import { validatePart } from '../../../src/engine/validate.js';
 import { parseJsonLoose } from '../../../src/engine/util.js';
 import { config, rateLimited, clientIp, cleanBrief } from '../../../src/server/config.js';
-import { getClient, validId } from '../../../src/server/store.js';
-import { pistesTexte, tramesDesPistes } from '../../../src/engine/inspiration.js';
+import { getClient, getInspirationIndex, validId } from '../../../src/server/store.js';
+import { pistesTexte, tramesDesPistes, pistesDuMetier } from '../../../src/engine/inspiration.js';
+import { reperesDe } from '../../../src/engine/mesures.js';
 import { reperesTexte } from '../../../src/engine/reglages.js';
 import { referencesPourGeneration } from '../../../src/server/references.js';
 
@@ -85,11 +86,18 @@ export async function POST(req) {
   let reperes = '';
   let tramesConseillees = [];
   const rec = validId(body?.dossier) ? await getClient(body.dossier).catch(() => null) : null;
-  if (rec) {
-    inspiration = pistesTexte(rec?.inspiration?.pistes);
-    tramesConseillees = tramesDesPistes(rec?.inspiration?.pistes);
+  // Sans pistes propres à ce client (agent pas encore passé, ou essai sans dossier) : celles de son
+  // métier, tirées des sites déjà collectés dans la bibliothèque (sans IA, sans frais)
+  let pistes = rec?.inspiration?.pistes || null;
+  if (!pistes && brief.sector && brief.sector !== 'autre') {
+    const idx = await getInspirationIndex().catch(() => null);
+    pistes = pistesDuMetier(Object.values(idx?.sites || {}).filter((e) => (e.metiers || []).includes(brief.sector)), reperesDe);
+  }
+  if (pistes) {
+    inspiration = pistesTexte(pistes);
+    tramesConseillees = tramesDesPistes(pistes);
     // Mesures de mise en forme des sites du métier (les plus visités comptent davantage)
-    reperes = reperesTexte(rec?.inspiration?.pistes);
+    reperes = reperesTexte(pistes);
   }
   // Nouvelle génération pour le même client : les directions et accroches déjà proposées (prompts.js)
   const precedents = part === 'concepts' ? body?.precedents : [];
