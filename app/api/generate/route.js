@@ -37,6 +37,21 @@ function textOf(msg) {
 // Un appel à Claude, avec format JSON imposé. Si le modèle choisi ne prend pas en charge
 // le format imposé ou le niveau d'effort, on recommence sans eux (JSON demandé dans la consigne).
 async function ask(client, cfg, prompt, schema, extra = '') {
+  // Fable d'abord ; s'il est indisponible pour ce compte ou s'il refuse, le modèle habituel prend le relais
+  const genModel = cfg.generationModel || cfg.model;
+  if (genModel !== cfg.model) {
+    try {
+      return await askWith(client, { ...cfg, model: genModel }, prompt, schema, extra);
+    } catch (e) {
+      const indispo = e?.status === 404 || e?.status === 403 || (e?.status === 400 && /model|retention|not available|not supported/i.test(String(e?.message)));
+      if (!indispo && e?.code !== 'refused') throw e;
+      console.warn('[generate]', genModel, 'indisponible ou refus, relais par', cfg.model, ':', String(e?.message || '').slice(0, 160));
+    }
+  }
+  return askWith(client, cfg, prompt, schema, extra);
+}
+
+async function askWith(client, cfg, prompt, schema, extra = '') {
   const messages = [{ role: 'user', content: prompt.user + extra }];
   const base = { model: cfg.model, max_tokens: prompt.maxTokens, system: prompt.system, messages };
   const structured = { ...base, output_config: { format: { type: 'json_schema', schema }, ...(cfg.effort ? { effort: cfg.effort } : {}) } };
