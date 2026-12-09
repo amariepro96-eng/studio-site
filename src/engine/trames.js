@@ -148,14 +148,20 @@ function melanger(liste, graine) {
  * titres et rythmes qui tournent pour que deux modèles ne partagent jamais la même combinaison,
  * hauts de page sans doublon tant que les styles le permettent.
  * heroes(i) : les hauts de page possibles pour le i-ème modèle (ceux de son style).
+ * eviter : les trames de la génération d'avant ; heroAvant(i) : le haut de page qu'avait ce style.
  */
-export function repartirMises(n, { graine = 1, heroes = () => [], preferees = [] } = {}) {
+export function repartirMises(n, { graine = 1, heroes = () => [], preferees = [], eviter = [], heroAvant = () => '' } = {}) {
   let trames = melanger(IDS(TRAMES), graine);
   // La signature du style reste parmi les premières propositions
   const iStyle = trames.indexOf('style');
   if (iStyle > 3) [trames[iStyle], trames[graine % 3]] = [trames[graine % 3], trames[iStyle]];
+  // Nouvelle génération pour le même client : les mises en page de la fois d'avant passent en dernier
+  const avant = new Set(Array.isArray(eviter) ? eviter : []);
+  if (avant.size) trames = [...trames.filter((t) => !avant.has(t)), ...trames.filter((t) => avant.has(t))];
   // Bibliothèque d'inspiration : les agencements des meilleurs sites du métier vont aux premiers modèles
-  const conseillees = [...new Set((Array.isArray(preferees) ? preferees : []).filter((t) => TRAMES_INSPIRATION.includes(t)))].slice(0, 4);
+  // (d'une génération à l'autre, ils changent de place entre eux)
+  let conseillees = [...new Set((Array.isArray(preferees) ? preferees : []).filter((t) => TRAMES_INSPIRATION.includes(t)))].slice(0, 4);
+  if (avant.size && conseillees.length > 1) conseillees = conseillees.map((_, k) => conseillees[(k + graine) % conseillees.length]);
   if (conseillees.length) trames = [...conseillees, ...trames.filter((t) => !conseillees.includes(t))];
   // Au moins deux des nouvelles formes de page dans la génération (le conseil de la bibliothèque compte)
   // (une seule par forme : « Chapitres » et « Atelier » partagent les rangées photo et texte)
@@ -209,7 +215,10 @@ export function repartirMises(n, { graine = 1, heroes = () => [], preferees = []
     // Le point de départ dans la liste du style change d'un client à l'autre : pas toujours le même haut de page
     const brut = heroes(i);
     if (!brut.length) continue;
-    const pool = brut.map((_, k) => brut[(k + graine + i) % brut.length]);
+    let pool = brut.map((_, k) => brut[(k + graine + i) % brut.length]);
+    // Nouvelle génération : le haut de page que ce style avait la fois d'avant passe en dernier
+    const deja = heroAvant(i);
+    if (deja && pool.length > 1) pool = [...pool.filter((h) => h !== deja), ...pool.filter((h) => h === deja)];
     const libre = pool.find((h) => !pris.has(h));
     const h = libre || [...pool].sort((x, y) => (pris.get(x) || 0) - (pris.get(y) || 0))[0];
     pris.set(h, (pris.get(h) || 0) + 1);

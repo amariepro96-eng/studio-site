@@ -53,7 +53,26 @@ function consigneCouleurs(brief) {
 Couleurs : le site reprendra les couleurs de marque du client (${[principale, ...secondaires].join(', ')}). La 1re sert aux boutons et aux liens${secondaires.length ? ', les suivantes aux touches de couleur et aux fonds de certains blocs' : ''}. Privilégie les directions et le fond ("clair" ou "sombre") qui mettent ces couleurs en valeur.`;
 }
 
-function conceptsPrompt(brief, reperes = '') {
+// Nouvelle génération : la série précédente (directions dans l'ordre, accroches) pour en proposer une autre
+export function consignePrecedents(precedents) {
+  const ids = new Set(ARCHETYPES.map((a) => a.id));
+  const liste = (Array.isArray(precedents) ? precedents : [])
+    .filter((m) => m && ids.has(m.archetype))
+    .slice(0, 12)
+    .map((m) => ({ archetype: m.archetype, headline: String(m.headline || '').replace(/\s+/g, ' ').replace(/[<>]/g, '').trim().slice(0, 120) }));
+  if (!liste.length) return '';
+  const absents = ARCHETYPES.map((a) => a.id).filter((id) => !liste.some((m) => m.archetype === id));
+  return `
+Nouvelle proposition : le client a déjà vu une première série. Elle contenait, dans cet ordre :
+${liste.map((m) => `- ${m.archetype}${m.headline ? ` : « ${m.headline} »` : ''}`).join('\n')}
+Propose une série renouvelée :
+- un autre classement : la première direction de la série précédente n'est plus en tête ;
+${absents.length ? `- reprends ${absents.length > 1 ? 'les directions' : 'la direction'} écartée${absents.length > 1 ? 's' : ''} la fois d'avant (${absents.join(', ')}) si ${absents.length > 1 ? 'elles conviennent' : 'elle convient'} au brief ;
+` : ''}- des accroches entièrement nouvelles : autres angles, autres mots, aucune reprise des accroches ci-dessus ;
+- d'autres réglages de mise en forme (titre, interligne, espace, boutons) quand plusieurs choix conviennent.`;
+}
+
+function conceptsPrompt(brief, reperes = '', precedents = []) {
   const catalog = ARCHETYPES.map((a) => `- ${a.id} : ${a.name} — ${a.pitch}`).join('\n');
   return `Voici le brief d'un client qui veut un site internet :
 <brief>
@@ -71,7 +90,7 @@ Contraintes :
 - subheadline : une phrase de 12 à 25 mots, concrète, qui précise l'offre.
 - cta : 1 à 4 mots, un verbe d'action cohérent avec l'objectif principal (ex. « Réserver une table », « Demander un devis », « Voir la boutique », « Nous appeler »).
 - why : une phrase de 20 mots maximum qui explique au client pourquoi cette direction lui correspond.
-${reperes ? `\n${reperes}\n` : ''}${consigneReglages(Boolean(reperes))}${consigneCouleurs(brief)}
+${reperes ? `\n${reperes}\n` : ''}${consigneReglages(Boolean(reperes))}${consigneCouleurs(brief)}${consignePrecedents(precedents)}
 
 Réponds uniquement avec ce JSON :
 {"models":[{"archetype":"epure","headline":"…","subheadline":"…","cta":"…","why":"…","reglages":{"titre":1,"texte":17,"interligne":1.62,"espace":1,"boutons":"style","fond":"style"}}]}`;
@@ -159,10 +178,10 @@ function avecInspiration(user, part, inspiration) {
   return user.replace('</brief>\n', `</brief>\n\n${inspiration}${consigne}\n`);
 }
 
-export function buildPrompt(part, brief, { inspiration = '', reperes = '' } = {}) {
+export function buildPrompt(part, brief, { inspiration = '', reperes = '', precedents = [] } = {}) {
   switch (part) {
     case 'concepts':
-      return { system: SYSTEM, user: avecInspiration(conceptsPrompt(brief, reperes), part, inspiration), maxTokens: 16000 };
+      return { system: SYSTEM, user: avecInspiration(conceptsPrompt(brief, reperes, precedents), part, inspiration), maxTokens: 16000 };
     case 'core':
       return { system: SYSTEM, user: avecInspiration(corePrompt(brief), part, inspiration), maxTokens: 16000 };
     case 'pages':
@@ -173,7 +192,7 @@ export function buildPrompt(part, brief, { inspiration = '', reperes = '' } = {}
 }
 
 // Version en un seul texte (pour les environnements sans « system prompt »)
-export function buildSinglePrompt(part, brief) {
-  const p = buildPrompt(part, brief);
+export function buildSinglePrompt(part, brief, options = {}) {
+  const p = buildPrompt(part, brief, options);
   return `${p.system}\n\n${p.user}`;
 }

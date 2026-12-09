@@ -20,9 +20,9 @@ const MESSAGES = {
 };
 
 function sampleRunner(sample) {
-  return async (part, brief, signal) => {
+  return async (part, brief, signal, { precedents = [] } = {}) => {
     try {
-      return await sample.json(buildSinglePrompt(part, brief), { signal, cache: false });
+      return await sample.json(buildSinglePrompt(part, brief, { precedents }), { signal, cache: false });
     } catch (e) {
       const code = e?.code || 'upstream_error';
       throw new GenerationError(MESSAGES[code] || MESSAGES.upstream_error, code);

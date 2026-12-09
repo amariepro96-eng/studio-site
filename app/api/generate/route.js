@@ -90,7 +90,9 @@ export async function POST(req) {
     // Mesures de mise en forme des sites du métier (les plus visités comptent davantage)
     reperes = reperesTexte(rec?.inspiration?.pistes);
   }
-  const prompt = buildPrompt(part, brief, { inspiration, reperes });
+  // Nouvelle génération pour le même client : les directions et accroches déjà proposées (prompts.js)
+  const precedents = part === 'concepts' ? body?.precedents : [];
+  const prompt = buildPrompt(part, brief, { inspiration, reperes, precedents });
   const schema = schemaFor(part, brief);
   const client = new Anthropic({
     apiKey: cfg.apiKey,

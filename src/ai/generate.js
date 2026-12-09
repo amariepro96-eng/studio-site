@@ -56,12 +56,12 @@ async function withRetry(fn, { signal, onRetry } = {}) {
   }
 }
 
-async function runStep(part, brief, runner, { signal, onPart }) {
+async function runStep(part, brief, runner, { signal, onPart, precedents = [] }) {
   onPart?.(part, 'running');
   try {
     const data = await withRetry(
       async (attempt) => {
-        const out = await runner(part, brief, signal, { retry: attempt > 0 });
+        const out = await runner(part, brief, signal, { retry: attempt > 0, ...(part === 'concepts' && precedents.length ? { precedents } : {}) });
         const problems = validatePart(part, out, brief);
         if (problems.length) throw new GenerationError(`La réponse de l’IA était incomplète (${problems.join(' ; ')}).`, 'incomplete', part);
         // Textes « plaquette » (formules toutes faites) : une seule nouvelle demande, jamais un blocage
@@ -83,18 +83,25 @@ async function runStep(part, brief, runner, { signal, onPart }) {
 }
 
 // `done` : résultats déjà obtenus (pour reprendre à l'étape qui a échoué)
-export async function generateSite(brief, runner, { onPart, signal, done = {} } = {}) {
+// `precedents` : les modèles de la génération d'avant (une nouvelle génération ne les redonne pas)
+export async function generateSite(brief, runner, { onPart, signal, done = {}, precedents = [] } = {}) {
+  // Chaque génération tire sa propre répartition des mises en page, hauts de page, titres et fins de page
+  const tirage = 1 + Math.floor(Math.random() * 1e6);
   if (!runner) {
     for (const p of PARTS) onPart?.(p, 'done');
-    return { content: demoContent(brief), models: conceptsToModels(demoConcepts(brief), brief), source: 'demo', warnings: [] };
+    return { content: demoContent(brief), models: conceptsToModels(demoConcepts(brief), brief, { tirage, precedents }), source: 'demo', warnings: [] };
   }
+  // Nouvelle génération : l'IA voit les directions et accroches de la fois d'avant pour en proposer d'autres
+  const dejaVus = (Array.isArray(precedents) ? precedents : [])
+    .filter((m) => m && !m.variantOf && m.archetype)
+    .map((m) => ({ archetype: m.archetype, headline: m.headline || '' }));
   const results = { ...done };
   for (const p of PARTS) if (results[p]) onPart?.(p, 'done');
   for (const part of PARTS) {
     if (results[part]) continue;
     if (signal?.aborted) throw new GenerationError('Génération annulée.', 'cancelled', part);
     try {
-      results[part] = await runStep(part, brief, runner, { signal, onPart });
+      results[part] = await runStep(part, brief, runner, { signal, onPart, precedents: dejaVus });
     } catch (e) {
       e.partial = results;
       throw e;
@@ -102,7 +109,7 @@ export async function generateSite(brief, runner, { onPart, signal, done = {} } 
   }
   return {
     content: normalizeContent(results.core, results.pages, brief),
-    models: conceptsToModels(normalizeConcepts(results.concepts, brief), brief, { trames: results.concepts?.tramesConseillees }),
+    models: conceptsToModels(normalizeConcepts(results.concepts, brief), brief, { trames: results.concepts?.tramesConseillees, tirage, precedents }),
     source: 'ai',
     warnings: [],
   };
@@ -111,13 +118,13 @@ export async function generateSite(brief, runner, { onPart, signal, done = {} } 
 // Appel au serveur Next.js (clé API gardée côté serveur). `dossier` : les pistes de l'agent
 // d'inspiration de ce dossier sont ajoutées aux consignes par le serveur.
 export function apiRunner(base = '', { dossier = '' } = {}) {
-  return async (part, brief, signal, { retry = false } = {}) => {
+  return async (part, brief, signal, { retry = false, precedents = [] } = {}) => {
     let res;
     try {
       res = await fetch(`${base}/api/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ part, brief, retry, ...(dossier ? { dossier } : {}) }),
+        body: JSON.stringify({ part, brief, retry, ...(dossier ? { dossier } : {}), ...(precedents.length ? { precedents } : {}) }),
         signal,
       });
     } catch (e) {
