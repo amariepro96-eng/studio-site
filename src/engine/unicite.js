@@ -20,6 +20,8 @@ export function familleDe({ name, v }) {
   if (IMAGES_SEULES.has(name)) return 'image';
   if (name === 'cta' && v === 'image') return 'image';
   if (name === 'duo' && /(^|\+)visual$/.test(v || '')) return 'image-texte';
+  if (name === 'chapitres') return 'image-texte';
+  if (name === 'vedette') return 'offer';
   return name;
 }
 const aInfos = (x) => x.name === 'info' || (x.name === 'duo' && String(x.v || '').split('+').includes('info'));

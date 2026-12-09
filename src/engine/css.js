@@ -559,6 +559,66 @@ export const MISE_CSS = `
 .duo-visual{aspect-ratio:4/3}
 .tt-ligne .section>.wrap>.section-head{grid-template-columns:1fr}
 }
+/* Chapitres : rangées pleine largeur, photo d'un côté et texte de l'autre, en alternance */
+.chapitres{display:grid}
+.chap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(76vh,700px)}
+.chap:nth-child(even){background:var(--surface)}
+.chap-img{border-radius:0;min-height:320px}
+.chap-inverse .chap-img{order:2}
+.chap-txt{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:clamp(44px,7vw,120px) clamp(24px,6vw,104px);max-width:680px}
+.chap-inverse .chap-txt{margin-left:auto}
+.chap-num{font-family:var(--font-display);font-weight:var(--display-weight);font-size:clamp(2.6rem,5vw,4.4rem);line-height:1;color:var(--primary-ink);margin-bottom:.15em}
+.chap-txt h2{font-size:var(--h2);margin-bottom:.4em}
+.chap-txt .lead{margin-bottom:1em}
+.chap-liste,.chap-etapes{list-style:none;margin:.4em 0 0;padding:0;display:grid;gap:18px}
+.chap-liste li,.chap-etapes li{padding-top:16px;border-top:1px solid var(--line-soft)}
+.chap-etapes{counter-reset:chap}
+.chap-etapes li{display:grid;grid-template-columns:2.2em minmax(0,1fr);column-gap:10px}
+.chap-etapes li::before{counter-increment:chap;content:counter(chap);grid-row:1/span 2;font-family:var(--font-display);font-weight:var(--display-weight);font-size:1.4rem;line-height:1.2;color:var(--primary-ink)}
+.chap-liste h3,.chap-etapes h3{font-size:1.1rem;margin:0 0 .2em}
+.chap-liste p,.chap-etapes p{margin:0;color:var(--muted)}
+/* Offre vedette : une prestation en grand, les autres en liste */
+.vedette{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:start}
+.ved-une{display:grid;gap:18px}
+.ved-img{aspect-ratio:4/5;border-radius:var(--radius-lg)}
+.ved-une h3{font-size:clamp(1.6rem,2.8vw,2.4rem);margin:0}
+.ved-une .lead{margin:0}
+.ved-prix{font-weight:700;color:var(--primary-ink);white-space:nowrap}
+.ved-reste{position:sticky;top:110px}
+.ved-reste .section-head{margin-bottom:clamp(16px,2vw,26px)}
+.ved-liste{list-style:none;margin:0 0 22px;padding:0;border-top:1px solid var(--line)}
+.ved-ligne{display:flex;justify-content:space-between;gap:20px;padding:18px 0;border-bottom:1px solid var(--line-soft)}
+.ved-ligne h3{font-size:1.1rem;margin:0 0 .2em}
+.ved-ligne p{margin:0;color:var(--muted);font-size:.95rem}
+/* Offre qui défile : cartes hautes qui dépassent à droite de la page */
+.def-tete{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.def-tete .section-head{margin-bottom:0}
+.def-piste{--def-gauche:max(clamp(20px,4vw,44px),calc((100% - var(--max)) / 2 + clamp(20px,4vw,44px)));display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,min(30vw,360px));gap:clamp(16px,2vw,24px);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline-start:var(--def-gauche);padding:clamp(24px,3vw,40px) clamp(20px,4vw,44px) 18px var(--def-gauche);scrollbar-width:thin}
+.def-carte{scroll-snap-align:start;display:grid;gap:8px;align-content:start;min-width:0}
+.def-img{aspect-ratio:3/4;border-radius:var(--radius-lg);margin-bottom:8px}
+.def-carte h3{font-size:1.15rem;margin:0}
+.def-carte p{margin:0;color:var(--muted);font-size:.95rem}
+.def-carte .price{font-weight:700;color:var(--primary-ink)}
+/* Questions fréquentes sur l'accueil */
+.questions{border-top:1px solid var(--line);margin-bottom:22px}
+.question{border-bottom:1px solid var(--line-soft)}
+.question summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;align-items:center;padding:20px 0;font-weight:600;font-size:1.08rem}
+.question summary::-webkit-details-marker{display:none}
+.q-signe{position:relative;flex:0 0 18px;height:18px}
+.q-signe::before,.q-signe::after{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:currentColor;transition:transform .2s}
+.q-signe::after{transform:rotate(90deg)}
+.question[open] .q-signe::after{transform:rotate(0)}
+.question p{margin:0 0 22px;color:var(--muted);max-width:68ch}
+@media (max-width:900px){
+.chap{grid-template-columns:1fr;min-height:0}
+.chap-img{aspect-ratio:4/3;min-height:0}
+.chap-inverse .chap-img{order:0}
+.chap-txt{max-width:none;padding:clamp(32px,7vw,56px) clamp(20px,5vw,32px)}
+.vedette{grid-template-columns:1fr}
+.ved-img{aspect-ratio:4/3}
+.ved-reste{position:static}
+.def-piste{grid-auto-columns:78%}
+}
 /* Hauts de page inspirés de sites tendance */
 .hero-masthead .wrap{padding-top:clamp(24px,3.5vw,52px)}
 .mot-geant{display:block;width:100%;height:auto;overflow:visible}

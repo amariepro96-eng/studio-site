@@ -6,6 +6,7 @@
 //   hero   : le haut de page, pris dans ceux du style, sans doublon dans la génération
 // Un modèle sans « mise » (sites générés avant) garde exactement son ancienne mise en page.
 import { rng } from './util.js';
+import { familleDe } from './unicite.js';
 
 // Jetons : 'module' ou 'module:variante' ; 'duo:a+b' = deux modules côte à côte (a, b parmi
 // about, highlights, reviews, info, process, statement, visual) ; 'sommaire' = les pages du site.
@@ -30,7 +31,19 @@ export const TRAMES = [
   { id: 'portes', label: 'Deux portes', tokens: ['hero', 'portes', 'statement', 'offer', 'offer2', 'gallery:eventail', 'reviews', 'cta:image', 'info'] },
   { id: 'manifeste', label: 'Manifeste', tokens: ['hero', 'statement:paragraphe', 'manifeste', 'offer', 'offer2', 'gallery', 'duo:reviews+info', 'cta:boxed'] },
   { id: 'liste', label: 'Liste', tokens: ['hero', 'offer:index', 'offer2', 'motsimages', 'gallery:asym', 'grandmot', 'cta:split', 'info'] },
+  // Étape 2 « modèles variés » (décembre 2026) : d'autres formes de page, pas seulement un autre ordre.
+  // Réservées aux générations récentes (mise.jeu = 2) : les mises en page déjà attribuées ne changent pas.
+  { id: 'chapitres', label: 'Chapitres', tokens: ['hero', 'chapitres', 'offer:index', 'offer2', 'reviews', 'questions', 'cta'] },
+  { id: 'vitrine', label: 'Vitrine', tokens: ['hero', 'vedette', 'offer2', 'gallery', 'highlights', 'questions', 'cta'] },
+  { id: 'defile', label: 'Défilé', tokens: ['hero', 'offer:defile', 'offer2', 'about:split', 'reviews', 'questions', 'cta'] },
+  { id: 'atelier', label: 'Atelier', tokens: ['hero', 'gallery:asym', 'chapitres', 'offer:menu', 'offer2', 'reviews', 'cta'] },
 ];
+// Les trames d'avant l'étape 2 : les versions et « Varier » des anciens modèles tournent toujours parmi elles
+export const NOUVELLES_TRAMES = ['chapitres', 'vitrine', 'defile', 'atelier'];
+const TRAMES_V1 = TRAMES.filter((t) => !NOUVELLES_TRAMES.includes(t.id));
+const tramesDuJeu = (mise) => (mise?.jeu === 2 ? TRAMES : TRAMES_V1);
+// Forme principale des nouvelles trames : deux trames de même forme ne vont pas dans la même génération
+const FORME = { chapitres: 'chapitres', atelier: 'chapitres', vitrine: 'vedette', defile: 'defile' };
 
 // Hauts de page inspirés de sites tendance, ajoutés à ceux de chaque style (modèles avec mise en page)
 export const HEROS_MISE = ['masthead', 'scinde', 'capsule', 'diptyque', 'pied', 'objet', 'arche', 'affiche'];
@@ -82,6 +95,10 @@ export const DESCRIPTIONS_TRAMES = {
   portes: 'deux grandes images côte à côte qui mènent aux deux offres principales',
   manifeste: 'un manifeste en grand sur une bande de couleur, puis l’offre',
   liste: 'l’offre en liste de très grandes lignes, le nom en très grand',
+  chapitres: 'grandes rangées pleine largeur qui alternent une photo et un texte (histoire, points forts, déroulement)',
+  vitrine: 'une prestation ou un produit phare montré en grand, les autres en liste à côté',
+  defile: 'l’offre en grandes cartes photo qu’on fait défiler sur le côté, puis la présentation',
+  atelier: 'collage de photos dès le haut, puis rangées photo et texte, l’offre en menu',
 };
 export const TRAMES_INSPIRATION = Object.keys(DESCRIPTIONS_TRAMES);
 
@@ -98,12 +115,23 @@ export const RYTHMES = [
   { id: 'cartes', label: 'Panneaux' },
 ];
 const IDS = (l) => l.map((x) => x.id);
-export const miseValide = (mise) => Boolean(mise && TRAME_MAP[mise.trame] && IDS(TETES).includes(mise.tetes) && IDS(RYTHMES).includes(mise.rythme) && (!mise.deco || DECOS.includes(mise.deco)));
+export const miseValide = (mise) => Boolean(mise && TRAME_MAP[mise.trame] && (mise.jeu === 2 || !NOUVELLES_TRAMES.includes(mise.trame)) && IDS(TETES).includes(mise.tetes) && IDS(RYTHMES).includes(mise.rythme) && (!mise.deco || DECOS.includes(mise.deco)));
 // Noms affichés à l'agence sous chaque modèle
 const NOMS_HEROS = { masthead: 'nom en bandeau', scinde: 'nom coupé en deux', capsule: 'photo en capsule', diptyque: 'diptyque', pied: 'nom en pied de photo', objet: 'photo seule au centre', arche: 'photo en arche', affiche: 'titre affiche' };
 const NOMS_DECOS = { badge: 'badge tournant', cadre: 'cadre de page', etiquettes: 'titres étiquettes' };
 export const nomMise = (mise) =>
   miseValide(mise) ? [TRAME_MAP[mise.trame].label, NOMS_HEROS[mise.hero], NOMS_DECOS[mise.deco]].filter(Boolean).join(' · ') : '';
+
+// Genre du premier bloc après le haut de page (grande phrase, photos, offre…)
+function ouverture(id) {
+  const toks = TRAME_MAP[id]?.tokens;
+  if (!toks) return 'style';
+  const [name, v = ''] = (toks.find((t, i) => i > 0 && !/^(marquee|stripes)/.test(t)) || '').split(':');
+  if (name === 'duo') return v.startsWith('statement') ? 'texte' : 'duo';
+  if (name === 'about' || name === 'chapitres') return 'histoire';
+  if (name === 'offer' || name === 'vedette' || name === 'portes' || name === 'sommaire') return 'offre';
+  return familleDe({ name, v });
+}
 
 function melanger(liste, graine) {
   const r = rng(graine);
@@ -129,10 +157,44 @@ export function repartirMises(n, { graine = 1, heroes = () => [], preferees = []
   // Bibliothèque d'inspiration : les agencements des meilleurs sites du métier vont aux premiers modèles
   const conseillees = [...new Set((Array.isArray(preferees) ? preferees : []).filter((t) => TRAMES_INSPIRATION.includes(t)))].slice(0, 4);
   if (conseillees.length) trames = [...conseillees, ...trames.filter((t) => !conseillees.includes(t))];
+  // Au moins deux des nouvelles formes de page dans la génération (le conseil de la bibliothèque compte)
+  // (une seule par forme : « Chapitres » et « Atelier » partagent les rangées photo et texte)
+  const formes = new Set();
+  const nouvelles = [...trames.filter((t) => conseillees.includes(t) && NOUVELLES_TRAMES.includes(t)), ...trames.filter((t) => !conseillees.includes(t) && NOUVELLES_TRAMES.includes(t))]
+    .filter((t) => !formes.has(FORME[t]) && formes.add(FORME[t]))
+    .slice(0, Math.max(2, conseillees.filter((t) => NOUVELLES_TRAMES.includes(t)).length));
+  // Les 10 modèles ne commencent pas tous pareil : au plus deux par genre de premier bloc
+  // (deux qui ouvrent sur une grande phrase, deux sur les photos, deux sur l'offre…)
+  const compte = {};
+  const compter = (t) => (compte[ouverture(t)] = (compte[ouverture(t)] || 0) + 1);
+  nouvelles.forEach(compter);
+  const gardees = [];
+  const reportees = [];
+  for (const t of trames) {
+    if (nouvelles.includes(t)) continue;
+    if (FORME[t] && formes.has(FORME[t])) {
+      reportees.push(t);
+      continue;
+    }
+    if (FORME[t]) formes.add(FORME[t]);
+    const f = ouverture(t);
+    if (!conseillees.includes(t) && f !== 'style' && (compte[f] || 0) >= 2) reportees.push(t);
+    else {
+      compter(t);
+      gardees.push(t);
+    }
+  }
+  // Les nouvelles formes à des places différentes d'un client à l'autre (pas toutes en fin de liste)
+  nouvelles.filter((t) => conseillees.includes(t)).forEach((t) => gardees.splice(conseillees.indexOf(t), 0, t));
+  nouvelles
+    .filter((t) => !conseillees.includes(t))
+    .forEach((t, k) => gardees.splice(Math.min(gardees.length, conseillees.length + 1 + ((graine + k * 4) % Math.max(1, n - conseillees.length - 2))), 0, t));
+  trames = [...gardees, ...reportees];
   const tetes = melanger(IDS(TETES), graine * 7 + 1);
   const rythmes = melanger(IDS(RYTHMES), graine * 13 + 5);
   const decos = melanger(['', ...DECOS, '', ...DECOS], graine * 3 + 2);
   const out = Array.from({ length: n }, (_, i) => ({
+    jeu: 2,
     trame: trames[i % trames.length],
     ...(conseillees.includes(trames[i % trames.length]) ? { bibliotheque: true } : {}),
     ...(decos[i % decos.length] ? { deco: decos[i % decos.length] } : {}),
@@ -165,7 +227,8 @@ export function miseDeVersion(mise, k) {
   };
   const deco = ['', ...DECOS][(DECOS.indexOf(mise.deco) + 1 + k) % (DECOS.length + 1)];
   return {
-    trame: decale(TRAMES, mise.trame, 3 * k + 1),
+    ...(mise.jeu === 2 ? { jeu: 2 } : {}),
+    trame: decale(tramesDuJeu(mise), mise.trame, 3 * k + 1),
     tetes: decale(TETES, mise.tetes, k),
     rythme: decale(RYTHMES, mise.rythme, k),
     ...(deco ? { deco } : {}),
@@ -175,10 +238,11 @@ export function miseDeVersion(mise, k) {
 // « Varier » : la mise en page suivante (autre trame, et titres ou rythme qui changent aussi)
 export function varierMise(mise, pas = 1) {
   if (!miseValide(mise)) return undefined;
-  const t = IDS(TRAMES);
+  const t = IDS(tramesDuJeu(mise));
   const h = IDS(TETES);
   const r = IDS(RYTHMES);
   return {
+    ...(mise.jeu === 2 ? { jeu: 2 } : {}),
     trame: t[(t.indexOf(mise.trame) + 5 * pas) % t.length],
     tetes: h[(h.indexOf(mise.tetes) + 2 * pas) % h.length],
     rythme: r[(r.indexOf(mise.rythme) + pas) % r.length],
