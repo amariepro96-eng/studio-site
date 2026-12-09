@@ -655,11 +655,12 @@ export const MISE_CSS = `
 .dip-carte .hero-actions{justify-content:center;margin-top:20px}
 .hero-pied{min-height:min(94vh,920px);display:flex;align-items:flex-end;color:#fff}
 .hero-pied .hero-bg{position:absolute;inset:0;border-radius:0}
-.hero-pied::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08) 25%,rgba(0,0,0,.62));z-index:0;pointer-events:none}
+.hero-pied::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1) 15%,rgba(0,0,0,.42) 48%,rgba(0,0,0,.76));z-index:0;pointer-events:none}
 .hero-pied .hero-inner{position:relative;z-index:2;width:100%;padding-top:160px;padding-bottom:clamp(8px,1.4vw,18px)}
 .pied-haut{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:end;margin-bottom:clamp(10px,2vw,22px)}
 .hero-pied h1{font-size:clamp(1.6rem,3vw,2.6rem);margin:0;max-width:20ch;color:#fff}
-.hero-pied .lead{color:rgba(255,255,255,.9);margin:0}
+.hero-pied .lead{color:rgba(255,255,255,.94);margin:0}
+.hero-pied h1,.hero-pied .lead{text-shadow:0 1px 24px rgba(0,0,0,.4)}
 .hero-pied .btn.ghost{color:#fff;border-color:rgba(255,255,255,.75)}
 .a-brutal .hero-pied .btn.ghost,.a-brutal .hero-cover .btn.ghost,.a-brutal .hero-overlay .btn.ghost{color:#000}
 .pied-nom{color:#fff}
