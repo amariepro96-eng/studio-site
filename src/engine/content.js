@@ -4,7 +4,7 @@ import { ARCHETYPES, ARCHETYPE_MAP } from './archetypes.js';
 import { ICON_NAMES, hasIcon } from './icons.js';
 import { lines, rng, clampText, priceNumber, uid, hashString } from './util.js';
 import { COMPOSITIONS } from './compositions.js';
-import { repartirMises, herosDuStyle, TRAME_MAP } from './trames.js';
+import { repartirMises, herosDuStyle, TRAME_MAP, HEROS_REFERENCE } from './trames.js';
 import { attribuerReferences, nettoyerReference, reglagesDeReference } from './reference.js';
 import { REGLES_UNICITE, FINS } from './unicite.js';
 import { nettoyerReglages } from './reglages.js';
@@ -580,12 +580,26 @@ export function conceptsToModels(concepts, brief = {}, { trames = [], tirage = 0
     delete mises[i].bibliotheque;
     imposees.add(t);
   });
+  // Le haut de page reprend l'allure de celui du site de référence (sans photo, carte d'exemple,
+  // photo plein écran…) : le premier haut de page de sa famille qu'aucun autre modèle n'a pris
+  const hautsPris = new Set();
+  refs.forEach((r, i) => {
+    const liste = HEROS_REFERENCE[r?.haut];
+    if (!liste || !mises[i]) return;
+    const h = liste.find((x) => !hautsPris.has(x)) || liste[0];
+    hautsPris.add(h);
+    mises[i].hero = h;
+    mises[i].heroRef = true;
+  });
   // seed : à partir de la 2e génération, les petites variantes du style (cartes, citations…) changent aussi
   const seed = avant.length && tirage ? 1 + (tirage % 89) : 0;
   return concepts.map((c, i) => {
     const m = { id: uid(), seed, mise: mises[i], regles: REGLES_UNICITE, fin: FINS[(i + graine) % FINS.length], ...c };
     if (!refs[i]) return m;
     // Version 1 : les couleurs du site de référence (palette 0) et ses mesures à la place des réglages de l'IA
-    return { ...m, reference: refs[i], paletteIndex: 0, reglages: reglagesDeReference(refs[i], c.archetype) || undefined };
+    const reglages = reglagesDeReference(refs[i], c.archetype) || undefined;
+    // Haut de page sans photo : le titre est tout le décor, il garde au moins sa taille normale
+    if (reglages && ['texte', 'affiche'].includes(m.mise?.hero) && m.mise?.heroRef && reglages.titre < 1) reglages.titre = 1;
+    return { ...m, reference: refs[i], paletteIndex: 0, reglages };
   });
 }

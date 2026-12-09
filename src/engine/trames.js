@@ -61,6 +61,19 @@ const HEROS_PAR_STYLE = {
   audacieux: ['affiche', 'pied', 'scinde'],
   doux: ['arche', 'capsule', 'objet'],
 };
+// Hauts de page qui reprennent l'allure de celui du site de référence (reference.js hautDePage),
+// du plus fidèle au plus libre. 'texte' et 'carte' n'existent que pour cela.
+export const HEROS_REFERENCE = {
+  texte: ['texte', 'affiche', 'masthead'],
+  carte: ['carte', 'split'],
+  plein: ['cover', 'overlay', 'pied', 'panel'],
+  deux: ['split', 'scinde', 'arche'],
+  cadre: ['framed', 'objet'],
+  centre: ['centered', 'objet'],
+  mosaique: ['collage', 'mosaic', 'diptyque'],
+};
+export const HEROS_DE_REFERENCE = [...new Set(Object.values(HEROS_REFERENCE).flat())];
+
 // Les nouveaux en alternance avec ceux du style : la génération en montre beaucoup de différents
 export function herosDuStyle(archId, heroes = []) {
   const plus = HEROS_PAR_STYLE[archId] || [];
@@ -117,7 +130,7 @@ export const RYTHMES = [
 const IDS = (l) => l.map((x) => x.id);
 export const miseValide = (mise) => Boolean(mise && TRAME_MAP[mise.trame] && (mise.jeu === 2 || !NOUVELLES_TRAMES.includes(mise.trame)) && IDS(TETES).includes(mise.tetes) && IDS(RYTHMES).includes(mise.rythme) && (!mise.deco || DECOS.includes(mise.deco)));
 // Noms affichés à l'agence sous chaque modèle
-const NOMS_HEROS = { masthead: 'nom en bandeau', scinde: 'nom coupé en deux', capsule: 'photo en capsule', diptyque: 'diptyque', pied: 'nom en pied de photo', objet: 'photo seule au centre', arche: 'photo en arche', affiche: 'titre affiche' };
+const NOMS_HEROS = { texte: 'titre seul, sans photo', carte: 'texte et carte des offres', masthead: 'nom en bandeau', scinde: 'nom coupé en deux', capsule: 'photo en capsule', diptyque: 'diptyque', pied: 'nom en pied de photo', objet: 'photo seule au centre', arche: 'photo en arche', affiche: 'titre affiche' };
 const NOMS_DECOS = { badge: 'badge tournant', cadre: 'cadre de page', etiquettes: 'titres étiquettes' };
 export const nomMise = (mise) =>
   miseValide(mise) ? [TRAME_MAP[mise.trame].label, NOMS_HEROS[mise.hero], NOMS_DECOS[mise.deco]].filter(Boolean).join(' · ') : '';
