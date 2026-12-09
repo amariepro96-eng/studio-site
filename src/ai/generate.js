@@ -94,7 +94,7 @@ export async function generateSite(brief, runner, { onPart, signal, done = {}, p
   // Nouvelle génération : l'IA voit les directions et accroches de la fois d'avant pour en proposer d'autres
   const dejaVus = (Array.isArray(precedents) ? precedents : [])
     .filter((m) => m && !m.variantOf && m.archetype)
-    .map((m) => ({ archetype: m.archetype, headline: m.headline || '' }));
+    .map((m) => ({ archetype: m.archetype, headline: m.headline || '', ...(m.reference?.id ? { reference: m.reference.id } : {}) }));
   const results = { ...done };
   for (const p of PARTS) if (results[p]) onPart?.(p, 'done');
   for (const part of PARTS) {
@@ -109,7 +109,7 @@ export async function generateSite(brief, runner, { onPart, signal, done = {}, p
   }
   return {
     content: normalizeContent(results.core, results.pages, brief),
-    models: conceptsToModels(normalizeConcepts(results.concepts, brief), brief, { trames: results.concepts?.tramesConseillees, tirage, precedents }),
+    models: conceptsToModels(normalizeConcepts(results.concepts, brief), brief, { trames: results.concepts?.tramesConseillees, tirage, precedents, references: results.concepts?.references }),
     source: 'ai',
     warnings: [],
   };

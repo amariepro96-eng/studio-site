@@ -29,7 +29,7 @@ ul{padding-left:1.1em}
 /* En haut de page, un interligne élargi par les réglages ne pousse pas le bouton sous la ligne de flottaison */
 .hero .lead{line-height:min(var(--body-lh, 1.62), 1.62)}
 .muted{color:var(--muted)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;padding:.95em 1.6em;border-radius:var(--btn-radius);background:var(--primary);color:var(--on-primary);text-decoration:none;font-weight:600;font-size:.98rem;line-height:1.1;border:1.5px solid var(--primary);cursor:pointer;font-family:var(--font-body);transition:transform .15s ease,background .15s ease,box-shadow .15s ease}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;padding:.95em 1.6em;border-radius:var(--btn-radius);background:var(--btn-bg,var(--primary));color:var(--btn-ink,var(--on-primary));text-decoration:none;font-weight:600;font-size:.98rem;line-height:1.1;border:1.5px solid var(--btn-bg,var(--primary));cursor:pointer;font-family:var(--font-body);transition:transform .15s ease,background .15s ease,box-shadow .15s ease}
 @media (min-width:421px){.btn,.nav-links a{white-space:nowrap}}
 .btn:hover{transform:translateY(-1px)}
 .btn.ghost{background:transparent;color:var(--text);border-color:currentColor}

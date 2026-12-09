@@ -8,6 +8,7 @@ import { config, rateLimited, clientIp, cleanBrief } from '../../../src/server/c
 import { getClient, validId } from '../../../src/server/store.js';
 import { pistesTexte, tramesDesPistes } from '../../../src/engine/inspiration.js';
 import { reperesTexte } from '../../../src/engine/reglages.js';
+import { referencesPourGeneration } from '../../../src/server/references.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -83,8 +84,8 @@ export async function POST(req) {
   let inspiration = '';
   let reperes = '';
   let tramesConseillees = [];
-  if (validId(body?.dossier)) {
-    const rec = await getClient(body.dossier).catch(() => null);
+  const rec = validId(body?.dossier) ? await getClient(body.dossier).catch(() => null) : null;
+  if (rec) {
     inspiration = pistesTexte(rec?.inspiration?.pistes);
     tramesConseillees = tramesDesPistes(rec?.inspiration?.pistes);
     // Mesures de mise en forme des sites du métier (les plus visités comptent davantage)
@@ -92,6 +93,17 @@ export async function POST(req) {
   }
   // Nouvelle génération pour le même client : les directions et accroches déjà proposées (prompts.js)
   const precedents = part === 'concepts' ? body?.precedents : [];
+  // Un site de la bibliothèque d'inspiration par modèle (reference.js) ; ceux de la fois d'avant en dernier
+  const references =
+    part === 'concepts'
+      ? await referencesPourGeneration(brief, {
+          dossier: rec,
+          eviter: (Array.isArray(precedents) ? precedents : []).map((m) => String(m?.reference || '').slice(0, 80)).filter(Boolean).slice(0, 12),
+        }).catch((e) => {
+          console.warn('[generate] sites de référence', String(e?.message || '').slice(0, 200));
+          return [];
+        })
+      : [];
   const prompt = buildPrompt(part, brief, { inspiration, reperes, precedents });
   const schema = schemaFor(part, brief);
   const client = new Anthropic({
@@ -120,7 +132,8 @@ export async function POST(req) {
       }
       problems = validatePart(part, data, brief);
       // Agencements des meilleurs sites de la bibliothèque : donnés aux premiers modèles (trames.js)
-      if (!problems.length) return Response.json({ data: part === 'concepts' && tramesConseillees.length ? { ...data, tramesConseillees } : data });
+      // Sites de référence : un par modèle (content.js conceptsToModels)
+      if (!problems.length) return Response.json({ data: part === 'concepts' ? { ...data, ...(tramesConseillees.length ? { tramesConseillees } : {}), ...(references.length ? { references } : {}) } : data });
       console.warn('[generate]', part, 'réponse incomplète :', problems.join(' ; '));
     }
     return fail(422, `La réponse de l’IA était incomplète (${problems.join(' ; ')}).`, 'incomplete');

@@ -13,12 +13,13 @@ import SendBox from './SendBox.jsx';
 import { etatClient, aujourdhuiParis, euros, nomMois } from '../../engine/finances.js';
 import { remoteExtra } from '../RemoteMedia.jsx';
 import { ThumbFrame, DeviceFrame, DeviceToggle, PageTabs } from '../Frames.jsx';
-import { Generating, PreviewModal, ImageStatus, archName, varyModel, nextPalette, MiseLabel } from '../App.jsx';
+import { Generating, PreviewModal, ImageStatus, archName, varyModel, nextPalette, MiseLabel, ReferenceLabel } from '../App.jsx';
 import { emptyBrief, remoteSteps, missingLegal, SECTORS, GOALS, PAGES, FEATURES, LEGAL_FORMS } from '../../engine/questions.js';
 import { MOODS } from '../../engine/archetypes.js';
 import { couleursMarque } from '../../engine/color.js';
 import { renderPage, sitePages } from '../../engine/render.js';
 import { resumeReglages } from '../../engine/reglages.js';
+import { BORNES_REFERENCE } from '../../engine/reference.js';
 import { buildZip, zipName } from '../../engine/zip.js';
 import { generateSite, apiRunner, apiImages } from '../../ai/generate.js';
 import { apiImageGen, generateImages, TARGET_VISUALS } from '../../ai/images.js';
@@ -129,8 +130,11 @@ function SelectCard({ model, index, html, picked, onToggle, onOpen, onVary, onPa
           <h3>{archName(model)}</h3>
         </div>
         {model.why && <p>{model.why}</p>}
+        <ReferenceLabel model={model} />
         <MiseLabel model={model} />
-        {resumeReglages(model.reglages) && <p className="model-mise">Mise en forme réglée : {resumeReglages(model.reglages)}</p>}
+        {resumeReglages(model.reglages, model.reference ? BORNES_REFERENCE : undefined) && (
+          <p className="model-mise">Mise en forme réglée : {resumeReglages(model.reglages, model.reference ? BORNES_REFERENCE : undefined)}</p>
+        )}
         <div className="model-actions">
           <button type="button" className={`btn small ${picked ? 'primary' : 'secondary'}`} aria-pressed={picked} onClick={onToggle} disabled={!picked && full}>
             {picked ? 'Retenu' : 'Retenir'}

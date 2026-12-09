@@ -15,6 +15,7 @@ import { appliquerReglages, paletteDuFond } from './reglages.js';
 import { apparenceDuSite, habiller, reglagesDe, BORNES_AGENCE } from './apparence.js';
 import { accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsDePage, pageEditee, clePhotosPage } from './edition.js';
 import { avecUnicite, nettoyerTrame, finDuModele, suiviTextes, HEROS_NOM_GEANT } from './unicite.js';
+import { appliquerReference, BORNES_REFERENCE } from './reference.js';
 
 const SERIF_FONTS = ['Fraunces', 'Cormorant Garamond', 'Young Serif', 'Lora', 'Alfa Slab One', 'Marcellus', 'Shippori Mincho', 'Playfair Display', 'Source Serif 4', 'Instrument Serif', 'Libre Caslon Display', 'Libre Caslon Text', 'Bodoni Moda', 'Cinzel', 'DM Serif Display', 'Alegreya', 'Zilla Slab', 'Gilda Display', 'EB Garamond', 'Libre Baskerville', 'Abril Fatface', 'Limelight', 'Prata', 'Italiana'];
 const LIGHT_ART = ['serif', 'soft', 'grid', 'leaf', 'blob', 'arch', 'confetti', 'sunset'];
@@ -36,8 +37,13 @@ export function resolveModel(model) {
   // l'apparence passent avant ceux choisis par l'IA pour ce client (déjà bornés à leur contrôle)
   const apparence = model.apparence || null;
   const reglagesAp = reglagesDe(apparence);
-  const habillee = habiller(flavor ? applyFlavor(baseArch, flavor) : baseArch, apparence);
-  const arch = reglagesAp ? appliquerReglages(habillee, { ...(model.reglages || {}), ...reglagesAp }, BORNES_AGENCE) : appliquerReglages(habillee, model.reglages);
+  // Site de la bibliothèque d'inspiration dont le modèle part (reference.js) : polices, allure des
+  // titres, coins ; ses couleurs pour la version 1 seulement (les versions 2 à 4 gardent leurs palettes)
+  const declinee = flavor ? applyFlavor(baseArch, flavor) : baseArch;
+  const habillee = habiller(model.reference ? appliquerReference(declinee, model.reference, { couleurs: !model.variantOf }) : declinee, apparence);
+  const arch = reglagesAp
+    ? appliquerReglages(habillee, { ...(model.reglages || {}), ...reglagesAp }, BORNES_AGENCE)
+    : appliquerReglages(habillee, model.reglages, model.reference ? BORNES_REFERENCE : undefined);
   const comp = flavor ? applyFlavorComp(baseComp, flavor) : baseComp;
   const seed = Number(model.seed) || 0;
   const rand = rng(seed * 131 + arch.id.length * 7 + 3);
@@ -134,9 +140,16 @@ export function computeTheme(arch, paletteIndex, brandColor, secondaires = []) {
 
 // Thème d'un site : couleurs de marque du questionnaire, sauf ce que l'agence a réglé dans
 // l'onglet Apparence (sa couleur principale, une autre palette ou son propre accent passent avant)
-export function themeDuSite(arch, paletteIndex, brief, apparence = null) {
+// marqueSurBoutons : modèle qui part d'un site de la bibliothèque (reference.js) : les couleurs du
+// site partout, la couleur principale du client seulement sur les boutons (sauf couleur posée par l'agence)
+export function themeDuSite(arch, paletteIndex, brief, apparence = null, { marqueSurBoutons = false } = {}) {
   const { principale, secondaires } = marqueDe(brief);
   const agencePalette = Boolean(apparence?.palette || apparence?.accent);
+  if (marqueSurBoutons && !apparence?.couleur) {
+    const t = computeTheme(arch, paletteIndex, '', []);
+    const marque = isHex(principale) ? (String(principale).startsWith('#') ? principale : '#' + principale) : '';
+    return marque ? { ...t, btnBg: marque, btnInk: onColor(marque) } : t;
+  }
   return computeTheme(arch, paletteIndex, apparence?.couleur || principale, agencePalette ? [] : secondaires);
 }
 
@@ -155,7 +168,7 @@ function cssVars(arch, t) {
   const display = fontStack(arch.fonts.display);
   const body = fontStack(arch.fonts.body) || display;
   const r = parseInt(k.radius, 10) || 0;
-  return `:root{--bg:${t.bg};--surface:${t.surface};--text:${t.text};--muted:${t.muted};--primary:${t.primary};--on-primary:${t.onPrimary};--primary-ink:${t.primaryInk};--primary-soft:${t.primarySoft};--primary-deep:${t.primaryDeep};--accent:${t.accent};--on-accent:${t.onAccent};--accent-soft:${t.accentSoft};--accent-ink:${t.accentInk};--third:${t.third};--line:${t.line};--line-soft:${t.lineSoft};--footer-bg:${t.footerBg};--footer-text:${t.footerText};--footer-line:${t.footerLine};--header-bg:${t.bg};--radius:${k.radius};--radius-lg:${k.radiusLg};--radius-sm:${r > 10 ? '10px' : k.radius};--btn-radius:${k.btnRadius};--icon-radius:${k.iconRadius};--font-display:${display};--font-body:${body};--display-weight:${k.displayWeight};--display-tracking:${k.tracking};--display-case:${k.case};--display-lh:${k.lh};--h1:min(${k.h1}, 10.5svh);--h1-big:min(${k.h1Big}, 12.5svh);--h1-page:clamp(2.3rem,4.8vw,4.2rem);--h2:clamp(1.85rem,3.4vw,3rem);--body-size:${k.bodySize};${k.bodyLh ? `--body-lh:${k.bodyLh};` : ''}--section-pad:${k.sectionPad};--max:1200px;color-scheme:${t.dark ? 'dark' : 'light'}}`;
+  return `:root{--bg:${t.bg};--surface:${t.surface};--text:${t.text};--muted:${t.muted};--primary:${t.primary};--on-primary:${t.onPrimary};--primary-ink:${t.primaryInk};--primary-soft:${t.primarySoft};--primary-deep:${t.primaryDeep};--accent:${t.accent};--on-accent:${t.onAccent};--accent-soft:${t.accentSoft};--accent-ink:${t.accentInk};--third:${t.third};--line:${t.line};--line-soft:${t.lineSoft};--footer-bg:${t.footerBg};--footer-text:${t.footerText};--footer-line:${t.footerLine};--header-bg:${t.bg};--radius:${k.radius};--radius-lg:${k.radiusLg};--radius-sm:${r > 10 ? '10px' : k.radius};--btn-radius:${k.btnRadius};--icon-radius:${k.iconRadius};--font-display:${display};--font-body:${body};--display-weight:${k.displayWeight};--display-tracking:${k.tracking};--display-case:${k.case};--display-lh:${k.lh};--h1:min(${k.h1}, 10.5svh);--h1-big:min(${k.h1Big}, 12.5svh);--h1-page:clamp(2.3rem,4.8vw,4.2rem);--h2:clamp(1.85rem,3.4vw,3rem);--body-size:${k.bodySize};${k.bodyLh ? `--body-lh:${k.bodyLh};` : ''}--section-pad:${k.sectionPad};--max:1200px;color-scheme:${t.dark ? 'dark' : 'light'}${t.btnBg ? `;--btn-bg:${t.btnBg};--btn-ink:${t.btnInk}` : ''}}`;
 }
 
 // ---------- Pages ----------
@@ -212,7 +225,7 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
   const apparence = apparenceDuSite(content);
   const m = resolveModel(apparence ? { ...model, apparence } : model);
   const arch = m.arch;
-  const t = themeDuSite(arch, m.paletteIndex, brief, apparence);
+  const t = themeDuSite(arch, m.paletteIndex, brief, apparence, { marqueSurBoutons: Boolean(model.reference) });
   const pages = sitePages(brief, content);
   const has = (slug) => pages.some((p) => p.slug === slug);
   const link = (slug) => (mode === 'export' ? `href="${slug}.html"` : `href="#${slug}" data-page="${slug}"`);

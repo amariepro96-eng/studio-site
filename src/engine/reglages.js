@@ -127,8 +127,9 @@ ${
 }
 
 // En mots simples, pour la fiche du modèle dans l'espace agence
-export function resumeReglages(reglages) {
-  const r = nettoyerReglages(reglages);
+// bornes : celles du modèle (plus larges quand il part d'un site de la bibliothèque, reference.js)
+export function resumeReglages(reglages, bornes = BORNES) {
+  const r = nettoyerReglages(reglages, bornes);
   if (!r) return '';
   const pct = (f) => `${f > 1 ? '+' : '−'}${Math.round(Math.abs(f - 1) * 100)} %`;
   const L = [];

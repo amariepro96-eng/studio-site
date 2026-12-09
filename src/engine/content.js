@@ -4,7 +4,8 @@ import { ARCHETYPES, ARCHETYPE_MAP } from './archetypes.js';
 import { ICON_NAMES, hasIcon } from './icons.js';
 import { lines, rng, clampText, priceNumber, uid, hashString } from './util.js';
 import { COMPOSITIONS } from './compositions.js';
-import { repartirMises, herosDuStyle } from './trames.js';
+import { repartirMises, herosDuStyle, TRAME_MAP } from './trames.js';
+import { attribuerReferences, nettoyerReference, reglagesDeReference } from './reference.js';
 import { REGLES_UNICITE, FINS } from './unicite.js';
 import { nettoyerReglages } from './reglages.js';
 
@@ -544,7 +545,9 @@ export function normalizeContent(core, pages, brief) {
 // tirage : nombre pris au hasard à chaque génération (0 = toujours la même répartition pour ce client).
 // precedents : les modèles de la génération d'avant ; leurs mises en page et hauts de page passent
 // en dernier, pour qu'une nouvelle génération ne redonne pas les mêmes pages.
-export function conceptsToModels(concepts, brief = {}, { trames = [], tirage = 0, precedents = [] } = {}) {
+// references : sites de la bibliothèque d'inspiration (reference.js), un par modèle ; chaque modèle
+// en reprend les polices, les tailles, les couleurs de fond, les boutons et l'agencement.
+export function conceptsToModels(concepts, brief = {}, { trames = [], tirage = 0, precedents = [], references = [] } = {}) {
   const graine = (hashString(`${brief.businessName || ''}|${brief.sector || ''}|${brief.city || ''}${tirage ? '|' + tirage : ''}`) % 9973) + 1;
   const avant = (Array.isArray(precedents) ? precedents : []).filter((m) => m && !m.variantOf);
   const heroAvant = new Map(avant.filter((m) => m.mise?.hero).map((m) => [m.archetype, m.mise.hero]));
@@ -558,7 +561,31 @@ export function conceptsToModels(concepts, brief = {}, { trames = [], tirage = 0
   });
   // regles : anti-répétition de la page d'accueil (unicite.js), pour les modèles générés à partir d'ici
   // fin : la fin de page (unicite.js), qui tourne d'un modèle à l'autre
+  // Un site de la bibliothèque par modèle : le mieux accordé à sa direction
+  const refs = attribuerReferences(
+    concepts.map((c) => c.archetype),
+    (Array.isArray(references) ? references : []).map(nettoyerReference).filter(Boolean)
+  );
+  // L'agencement de l'accueil du site de référence, quand aucun autre modèle ne l'a déjà pris
+  const imposees = new Set();
+  refs.forEach((r, i) => {
+    const t = r?.trame;
+    if (!t || !TRAME_MAP[t] || imposees.has(t) || !mises[i]) return;
+    const j = mises.findIndex((m) => m?.trame === t);
+    if (j >= 0 && j !== i) {
+      if (imposees.has(mises[i].trame)) return;
+      [mises[i].trame, mises[j].trame] = [mises[j].trame, mises[i].trame];
+      delete mises[j].bibliotheque;
+    } else if (j < 0) mises[i].trame = t;
+    delete mises[i].bibliotheque;
+    imposees.add(t);
+  });
   // seed : à partir de la 2e génération, les petites variantes du style (cartes, citations…) changent aussi
   const seed = avant.length && tirage ? 1 + (tirage % 89) : 0;
-  return concepts.map((c, i) => ({ id: uid(), seed, mise: mises[i], regles: REGLES_UNICITE, fin: FINS[(i + graine) % FINS.length], ...c }));
+  return concepts.map((c, i) => {
+    const m = { id: uid(), seed, mise: mises[i], regles: REGLES_UNICITE, fin: FINS[(i + graine) % FINS.length], ...c };
+    if (!refs[i]) return m;
+    // Version 1 : les couleurs du site de référence (palette 0) et ses mesures à la place des réglages de l'IA
+    return { ...m, reference: refs[i], paletteIndex: 0, reglages: reglagesDeReference(refs[i], c.archetype) || undefined };
+  });
 }
