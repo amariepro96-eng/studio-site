@@ -16,7 +16,7 @@ export const MODULES = {
   stripes: { label: 'Rayures', aide: 'Simple décor du style.', textes: [] },
   statement: { label: 'Phrase forte', variantes: V(['left', 'À gauche'], ['center', 'Centrée'], ['paragraphe', 'Grand paragraphe']), textes: ['statement'] },
   highlights: { label: 'Points forts', variantes: V(['cards', 'Cartes'], ['lined', 'Lignes'], ['icons', 'Icônes centrées'], ['tiles', 'Tuiles'], ['bento', 'Mosaïque']), textes: ['highlightsTitle', 'highlightsIntro'], liste: 'points' },
-  offer: { label: 'L’offre', variantes: V(['cards', 'Cartes'], ['menu', 'Menu'], ['grid', 'Grille'], ['alternate', 'Alternée avec photos'], ['index', 'Liste numérotée']), textes: ['servicesTitle', 'servicesIntro'], lien: 'offre' },
+  offer: { label: 'L’offre', variantes: V(['cards', 'Cartes'], ['menu', 'Menu'], ['grid', 'Grille'], ['alternate', 'Alternée avec photos'], ['index', 'Liste numérotée'], ['defile', 'Cartes qui défilent']), textes: ['servicesTitle', 'servicesIntro'], lien: 'offre' },
   offer2: { label: 'Les services', boutique: true, textes: ['servicesTitle', 'servicesIntro'], lien: 'offre' },
   motsimages: { label: 'Phrase et photos', aide: 'La phrase forte, avec deux petites photos glissées entre les mots.', textes: ['statement'], photos: () => 2 },
   portes: { label: 'Deux portes', aide: 'Deux grandes entrées en photo : l’offre et l’histoire (ou la visite).', textes: [], photos: () => 2 },
@@ -36,6 +36,9 @@ export const MODULES = {
     photos: (v) => (String(v).includes('visual') ? 1 : 0),
   },
   sommaire: { label: 'Sommaire du site', aide: 'De grandes tuiles vers les autres pages.', textes: [] },
+  chapitres: { label: 'Chapitres photo et texte', aide: 'Présentation, points forts et étapes en grandes rangées, une photo d’un côté et le texte de l’autre.', textes: ['aboutTitle', 'aboutIntro', 'highlightsTitle', 'processTitle'], liste: 'points', photos: () => 3 },
+  vedette: { label: 'Offre vedette', aide: 'La première prestation en grand avec sa photo, les suivantes en liste à côté.', textes: ['servicesTitle', 'servicesIntro'], lien: 'offre', photos: () => 1 },
+  questions: { label: 'Questions fréquentes', aide: 'Trois ou quatre questions de la page FAQ, à déplier.', textes: [] },
 };
 // Textes des moitiés d'un duo
 const DEMI = { about: ['aboutTitle', 'aboutIntro'], highlights: ['highlightsTitle'], statement: ['statement'], process: ['processTitle'], reviews: ['reviewsTitle', 'avis'], info: [], visual: [] };

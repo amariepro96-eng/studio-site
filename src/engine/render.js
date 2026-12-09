@@ -70,7 +70,8 @@ export function resolveModel(model) {
   }
   variants.sections = tokens.map((x) => x.name + (x.v ? ':' + x.v : '')).join(',');
   const offerTok = tokens.find((x) => x.name === 'offer');
-  const offerVariant = offerTok?.v || variants.services;
+  // L'offre qui défile n'existe que sur l'accueil : la page des services prend les cartes en photo
+  const offerVariant = offerTok?.v === 'defile' ? 'cards' : offerTok?.v || variants.services;
   const paletteIndex = apparence?.palette ? 0 : Number.isInteger(model.paletteIndex) ? model.paletteIndex : paletteDuFond(arch, model.reglages) ?? seed % arch.palettes.length;
   return { ...model, seed, arch, comp, flavor, variants, tokens, offerVariant, paletteIndex, mise };
 }
@@ -196,12 +197,13 @@ function parseReviews(text) {
 // ---------- Contexte de rendu ----------
 
 // La page affiche-t-elle une image à côté de chaque service ? (les photos d'un service lui sont alors gardées)
-const VARIANTES_IMAGEES = new Set(['alternate', 'cards']);
+const VARIANTES_IMAGEES = new Set(['alternate', 'cards', 'defile']);
 function servicesIllustres(m, brief, content, page) {
   if (!(content.services || []).length) return false;
   const shop = brief.siteType === 'boutique';
   if (page === 'services') return VARIANTES_IMAGEES.has(shop ? m.variants?.services : m.offerVariant);
   if (page !== 'index' && page) return false;
+  if (!shop && (m.tokens || []).some((x) => x.name === 'vedette')) return true;
   const t = (m.tokens || []).find((x) => x.name === (shop ? 'offer2' : 'offer'));
   return Boolean(t) && VARIANTES_IMAGEES.has(shop ? m.variants?.services : t.v || m.variants?.services);
 }
@@ -930,6 +932,85 @@ function portes(ctx, alt) {
     .join('')}</div></section>`;
 }
 
+// ---------- Blocs de mise en page « étape 2 » (modèles récents) ----------
+
+// Chapitres : 2 ou 3 rangées pleine largeur, une grande photo d'un côté et le texte de l'autre,
+// en alternance (présentation, points forts, déroulement). Remplace trois blocs titrés identiques.
+function chapitres(ctx) {
+  const { content: c, has, link } = ctx;
+  const items = [];
+  const a = c.about || {};
+  if (a.title || a.intro) {
+    const intro = ctx.neuf(a.intro, a.quote);
+    const lien = has('a-propos') ? `<a class="link-arrow" ${link('a-propos')}>Notre histoire ${icon('arrow', { size: 18 })}</a>` : '';
+    items.push({ kind: 'about', titre: a.title || 'Qui sommes-nous', corps: `${intro ? `<p class="lead">${esc(intro)}</p>` : ''}${lien}` });
+  }
+  const pts = (c.highlights || []).filter((x) => x && x.title).slice(0, 3);
+  if (pts.length >= 2) {
+    items.push({ kind: 'chapitre', titre: c.highlightsTitle || 'Nos points forts', corps: `<ul class="chap-liste">${pts.map((x) => `<li><h3>${esc(x.title)}</h3>${x.text ? `<p>${esc(x.text)}</p>` : ''}</li>`).join('')}</ul>` });
+  }
+  const steps = (c.process?.steps || []).filter((x) => x && x.title).slice(0, 4);
+  if (steps.length >= 2) {
+    items.push({ kind: 'process', titre: c.process.title || 'Comment ça se passe', corps: `<ol class="chap-etapes">${steps.map((x) => `<li><h3>${esc(x.title)}</h3>${x.text ? `<p>${esc(x.text)}</p>` : ''}</li>`).join('')}</ol>` });
+  }
+  if (items.length < 2) return '';
+  const rangs = items
+    .map((it, i) => `<div class="chap${i % 2 ? ' chap-inverse' : ''}"><div class="chap-img visual">${ctx.visualInner(ctx.take(1, it.kind)[0])}</div><div class="chap-txt"><span class="chap-num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><h2>${esc(it.titre)}</h2>${it.corps}</div></div>`)
+    .join('');
+  return `<section class="chapitres">${rangs}</section>`;
+}
+
+// Offre vedette : la première prestation en grand avec sa photo, les suivantes en liste à côté
+function vedette(ctx, alt) {
+  const { content: c, brief, has, link } = ctx;
+  const all = (c.services || []).filter((x) => x && x.name);
+  if (all.length < 2) return servicesPreview(ctx, alt);
+  const [une, ...autres] = all;
+  const slot = slotsServices(ctx, [une])[0];
+  const prix = prixService(ctx, une);
+  const lien = has('services') ? `<a class="link-arrow" ${link('services')}>${all.length > 6 ? 'Tout voir' : 'En savoir plus'} ${icon('arrow', { size: 18 })}</a>` : '';
+  const liste = autres
+    .slice(0, 5)
+    .map((x) => {
+      const p = prixService(ctx, x);
+      return `<li class="ved-ligne${classeService(x)}"><div><h3>${esc(x.name)}</h3>${tagService(ctx, x)}${x.description ? `<p>${esc(x.description)}</p>` : ''}</div>${p ? `<span class="ved-prix">${p}</span>` : ''}</li>`;
+    })
+    .join('');
+  return `<section class="${sec(alt, 'vedette-sec')}"><div class="wrap vedette"><article class="ved-une${classeService(une)}">${ctx.visual('ved-img', slot)}<div class="ved-une-txt"><h3>${esc(une.name)}</h3>${tagService(ctx, une)}${une.description ? `<p class="lead">${esc(une.description)}</p>` : ''}${prix ? `<p class="ved-prix">${prix}</p>` : ''}</div></article><div class="ved-reste">${sectionHead(c.servicesTitle || servicesLabel(brief), c.servicesIntro, false)}<ul class="ved-liste">${liste}</ul>${lien}</div></div></section>`;
+}
+
+// Offre qui défile : grandes cartes en photo, côte à côte, qu'on fait glisser (elles dépassent à droite)
+function defile(ctx, alt) {
+  const { content: c, brief, has, link } = ctx;
+  const items = (c.services || []).filter((x) => x && x.name).slice(0, 8);
+  if (items.length < 3) return servicesPreview(ctx, alt, 'cards');
+  const slots = slotsServices(ctx, items);
+  const lien = has('services') ? `<a class="link-arrow" ${link('services')}>Tout voir ${icon('arrow', { size: 18 })}</a>` : '';
+  const cartes = items
+    .map((x, i) => {
+      const p = prixService(ctx, x);
+      return `<article class="def-carte${classeService(x)}">${ctx.visual('def-img', slots[i])}<h3>${esc(x.name)}</h3>${tagService(ctx, x)}${x.description ? `<p>${esc(x.description)}</p>` : ''}${p ? `<span class="price">${p}</span>` : ''}</article>`;
+    })
+    .join('');
+  return `<section class="${sec(alt, 'defile-sec')}"><div class="wrap def-tete">${sectionHead(c.servicesTitle || servicesLabel(brief), c.servicesIntro, false)}${lien}</div><div class="def-piste" tabindex="0" aria-label="${esc(c.servicesTitle || servicesLabel(brief))}">${cartes}</div></section>`;
+}
+
+// Questions fréquentes sur l'accueil : 3 ou 4 questions dépliables. Celles qui redisent l'adresse,
+// les horaires ou le téléphone (déjà sur la page) sont laissées à la page FAQ.
+const QUESTION_PRATIQUE = /horaire|ouvert|trouver|adresse|où êtes|contacter|joindre|téléphone/i;
+function questions(ctx, alt) {
+  const { content: c, has, link } = ctx;
+  const qs = (c.faq || [])
+    .map((x) => ({ q: x?.q || x?.question, a: x?.a || x?.answer }))
+    .filter((x) => x.q && x.a && !QUESTION_PRATIQUE.test(x.q))
+    .slice(0, 4);
+  if (qs.length < 2) return '';
+  const lien = has('faq') ? `<a class="link-arrow" ${link('faq')}>Toutes les questions ${icon('arrow', { size: 18 })}</a>` : '';
+  return `<section class="${sec(alt, 'questions-sec')}"><div class="wrap">${sectionHead('Vos questions', c.faqIntro, false)}<div class="questions">${qs
+    .map((x, i) => `<details class="question"${i === 0 ? ' open' : ''}><summary><span>${esc(x.q)}</span><span class="q-signe" aria-hidden="true"></span></summary><p>${esc(x.a)}</p></details>`)
+    .join('')}</div>${lien}</div></section>`;
+}
+
 // Manifeste : bande de la couleur principale, grand texte en capitales
 function manifeste(ctx) {
   const c = ctx.content;
@@ -1128,7 +1209,7 @@ function homeBody(ctx) {
         plain((alt) => highlights(ctx, alt, v));
         break;
       case 'offer':
-        plain((alt) => (shop ? productsPreview(ctx, alt) : servicesPreview(ctx, alt, v)));
+        plain((alt) => (shop ? productsPreview(ctx, alt) : v === 'defile' ? defile(ctx, alt) : servicesPreview(ctx, alt, v)));
         break;
       case 'offer2':
         if (shop) plain((alt) => servicesPreview(ctx, alt, offreIndex ? 'index' : m.variants.services));
@@ -1176,6 +1257,16 @@ function homeBody(ctx) {
         break;
       case 'sommaire':
         plain((alt) => sommaire(ctx, alt));
+        break;
+      case 'chapitres':
+        push(chapitres(ctx), 'image');
+        altNext = false;
+        break;
+      case 'vedette':
+        plain((alt) => (shop ? productsPreview(ctx, alt) : vedette(ctx, alt)));
+        break;
+      case 'questions':
+        plain((alt) => questions(ctx, alt));
         break;
       default:
         break;
