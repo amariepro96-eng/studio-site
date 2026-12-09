@@ -8,6 +8,22 @@ import { hashString } from '../engine/util.js';
 
 const FRAICHEUR_JOURS = 365;
 const MAX_FICHES_LUES = 24;
+// Métiers proches : leurs sites passent après ceux du métier, mais avant ceux des autres métiers
+// (une agence web s'inspire d'abord d'agences de conseil, pas d'une pâtisserie)
+const VOISINS = {
+  tech: ['conseil', 'photo'],
+  conseil: ['tech', 'immobilier'],
+  photo: ['tech', 'mode'],
+  restaurant: ['boulangerie'],
+  boulangerie: ['restaurant', 'commerce'],
+  commerce: ['mode', 'boulangerie'],
+  mode: ['commerce', 'beaute'],
+  beaute: ['sante', 'mode'],
+  sante: ['beaute', 'sport'],
+  sport: ['sante'],
+  artisan: ['immobilier'],
+  immobilier: ['artisan', 'conseil'],
+};
 const frais = (iso) => !iso || Date.now() - Date.parse(iso) < FRAICHEUR_JOURS * 86400_000;
 
 // Sites très connus (geants.js) : ils complètent la bibliothèque quand elle n'a pas dix sites pour
@@ -58,9 +74,10 @@ export async function referencesPourGeneration(brief = {}, { dossier = null, evi
   const candidats = [];
   for (const e of Object.values(sites)) {
     if (!e?.id || e.source === 'actuel' || actuels.has(e.id) || !frais(e.visiteLe)) continue;
-    const priorite = duDossier.has(e.id) ? 0 : metier && (e.metiers || []).includes(metier) ? 1 : 2;
-    // Autres métiers : seulement les sites remarquables
-    if (priorite === 2 && Math.max(e.note || 0, e.originalite || 0) < 4) continue;
+    const ms = e.metiers || [];
+    const priorite = duDossier.has(e.id) ? 0 : metier && ms.includes(metier) ? 1 : ms.some((m) => (VOISINS[metier] || []).includes(m)) ? 1.5 : 2;
+    // Métiers proches et autres métiers : seulement les sites remarquables
+    if (priorite > 1 && Math.max(e.note || 0, e.originalite || 0) < 4) continue;
     candidats.push({ e, priorite, usage: (e.utilisePar || []).filter((x) => x !== dossierId).length });
   }
   // Sites du dossier absents de l'index (rare) : lus quand même
@@ -68,7 +85,9 @@ export async function referencesPourGeneration(brief = {}, { dossier = null, evi
   const geants = referencesGeants(dossierId || String(brief.businessName || ''));
   if (!candidats.length) return choisirReferences(geants, combien, { eviter });
   const avant = new Set(eviter || []);
-  const pre = (c) => (c.e.note || 3) + (c.e.originalite || 3) - c.priorite * 1.2 - 0.3 * Math.min(5, c.usage) - (avant.has(c.e.id) ? 8 : 0);
+  // Même ordre que choisirReferences : dossier, puis métier, puis les autres ; ceux de la fois
+  // d'avant passent en dernier dans leur groupe seulement
+  const pre = (c) => (c.e.note || 3) + (c.e.originalite || 3) - c.priorite * 5 - 0.3 * Math.min(5, c.usage) - (avant.has(c.e.id) && c.priorite !== 0 ? 3 : 0);
   const lus = candidats.sort((a, b) => pre(b) - pre(a)).slice(0, MAX_FICHES_LUES);
   const fiches = await Promise.all(lus.map((c) => getFicheSite(c.e.id).catch(() => null)));
   const prets = [];

@@ -331,12 +331,18 @@ export function reglagesDeReference(ref, archetype) {
 /**
  * Les sites de référence d'une génération : les mieux notés et les plus originaux d'abord, variés
  * entre eux (fond clair ou sombre, police à empattements ou non, titres en capitales ou non, style
- * proche), ceux de la génération d'avant en dernier.
- * candidats : [{ adn, note, originalite, priorite (0 = dossier du client), usage }]
+ * proche). Ceux de la génération d'avant passent après les autres sites de leur groupe (dossier,
+ * métier, autres), jamais derrière un site d'un autre groupe.
+ * candidats : [{ adn, note, originalite, priorite (0 = dossier du client, 1 = métier, 1.5 = métier proche, 2 = autres), usage }]
  */
 export function choisirReferences(candidats, n = 10, { eviter = [] } = {}) {
   const avant = new Set(eviter || []);
-  const score = (c) => (c.note || 3) + (c.originalite || 3) + (c.priorite === 0 ? 1.5 : c.priorite === 1 ? 0.5 : -1) - 0.3 * Math.min(5, c.usage || 0) - (avant.has(c.adn.id) ? 20 : 0);
+  // Les sites choisis pour ce client passent toujours en premier, puis ceux de son métier, puis les
+  // autres. Une nouvelle génération fait tourner les sites à l'intérieur de chaque groupe, sans
+  // jamais remplacer un site du métier par un site d'un autre métier (pâtisserie pour une agence…).
+  // Les sites du dossier du client ne sont jamais écartés : c'est lui qui les a choisis.
+  const score = (c) =>
+    (c.note || 3) + (c.originalite || 3) + (c.priorite === 0 ? 10 : c.priorite === 1 ? 5 : c.priorite === 1.5 ? 2.5 : 0) - 0.3 * Math.min(5, c.usage || 0) - (avant.has(c.adn.id) && c.priorite !== 0 ? 3 : 0);
   const restants = (candidats || []).filter((c) => c?.adn?.id).map((c) => ({ ...c, s: score(c) }));
   const out = [];
   const signature = (adn) => [adn.couleurs ? (luminance(adn.couleurs.bg) < 0.2 ? 'sombre' : 'clair') : '?', estSerif(adn.polices.titre) ? 'serif' : 'sans', adn.titre.capitales ? 'cap' : 'min'].join('|');
