@@ -5,6 +5,27 @@ import { ARCHETYPE_MAP } from '../engine/archetypes.js';
 import { modelName, insertVersions, versionsOf, baseOf, versionLabel } from '../engine/variants.js';
 import { renderPage, sitePages, resolveModel } from '../engine/render.js';
 import { varierMise, nomMise } from '../engine/trames.js';
+import { nomReference } from '../engine/reference.js';
+
+// Site de la bibliothèque d'inspiration dont le modèle part (vue agence seulement, jamais chez le client)
+export function ReferenceLabel({ model }) {
+  const nom = nomReference(model?.reference);
+  if (!nom) return null;
+  const url = model.reference.url;
+  return (
+    <p className="model-mise">
+      D’après le site :{' '}
+      {url ? (
+        <a href={url} target="_blank" rel="noreferrer noopener">
+          {nom}
+        </a>
+      ) : (
+        nom
+      )}
+      {model.variantOf ? ' (polices et tailles)' : ''}
+    </p>
+  );
+}
 
 // Mise en page d'un modèle (vue agence) : « Récit · inspirée de ta bibliothèque »
 export function MiseLabel({ model }) {
@@ -154,6 +175,7 @@ function ModelCard({ model, index, brief, content, images, agency, onOpen, onCho
           <h3>{archName(model)}</h3>
         </div>
         {model.why && <p>{model.why}</p>}
+        {agency && <ReferenceLabel model={model} />}
         {agency && <MiseLabel model={model} />}
         <div className="model-actions">
           <button type="button" className="btn secondary small" onClick={onOpen}>
