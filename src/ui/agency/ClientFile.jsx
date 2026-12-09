@@ -23,7 +23,7 @@ import { BORNES_REFERENCE } from '../../engine/reference.js';
 import { buildZip, zipName } from '../../engine/zip.js';
 import { generateSite, apiRunner, apiImages } from '../../ai/generate.js';
 import { apiImageGen, generateImages, TARGET_VISUALS } from '../../ai/images.js';
-import { imagesAFaire, imageUtilisable, orientation, ROLE_LABELS, IMAGE_ROLES } from '../../engine/placement.js';
+import { imagesAFaire, imageUtilisable, orientation, ROLE_LABELS, IMAGE_ROLES, photosDesModeles } from '../../engine/placement.js';
 import { insertVersions, baseOf } from '../../engine/variants.js';
 import { stageOf, renderImages, recordImages, renderBrief, timeAgo, CHECKS, MIN_PICK, MAX_PICK, plural } from '../../engine/records.js';
 
@@ -728,19 +728,23 @@ export default function ClientFile({ id, studioName }) {
     if (more && !choix.length) choix = (content.imagePrompts || []).slice(0, 4).map((p, i) => ({ ...p, role: IMAGE_ROLES[i] }));
     // Les images créées ressemblent au vrai lieu et aux vrais produits vus sur les photos
     const style = current.photoStyle ? ` Match the look of the real business: ${current.photoStyle}.` : '';
-    const prompts = choix.map((p) => ({ ...p, prompt: (p.prompt + style).slice(0, 590) }));
+    // Une photo de plus par modèle, pour son haut de page, dans l'ambiance de son site d'origine
+    // (sauf « Plus d'images » : seulement celles qui manquent encore)
+    const dejaFaites = new Set(recordImages(current).map((p) => p.modele).filter(Boolean));
+    const parModele = more ? [] : photosDesModeles(current.result?.models || [], content?.imagePrompts || []).filter((p) => !dejaFaites.has(p.modele));
+    const prompts = [...choix, ...parModele].map((p) => ({ ...p, prompt: (p.prompt + style).slice(0, 590) }));
     if (imageGen && current.brief?.aiImages !== false && prompts.length) {
       setImgStatus({ state: 'running', done: 0, total: prompts.length });
       const genOne = async (p, signal) => {
         const img = await imageGen(p, signal);
-        return uploadImage(`/api/agence/clients/${id}/images`, img.blob, { kind: 'ia', alt: img.alt || p.alt || '', filename: 'image-ia.jpg', batch: current.imageBatch || '', role: p.role, signal });
+        return uploadImage(`/api/agence/clients/${id}/images`, img.blob, { kind: 'ia', alt: img.alt || p.alt || '', filename: 'image-ia.jpg', batch: current.imageBatch || '', role: p.role, modele: p.modele || '', signal });
       };
       generateImages(genOne, prompts, {
         signal: ctl.signal,
         onImage: (list) => {
           if (ctl.signal.aborted) return;
           // Rôle et taille de chaque image : elle va tout de suite au bon endroit dans les aperçus
-          const infos = Object.fromEntries(list.filter((x) => x.role).map((x) => [x.id, { role: x.role, ...(x.w ? { w: x.w, h: x.h } : {}), ia: true }]));
+          const infos = Object.fromEntries(list.filter((x) => x.role).map((x) => [x.id, { role: x.role, ...(x.w ? { w: x.w, h: x.h } : {}), ...(x.modele ? { modele: x.modele } : {}), ia: true }]));
           setRec((r) => ({ ...r, aiImages: [...base, ...list.map(({ id: i, ext, alt }) => ({ id: i, ext, alt }))], imageInfo: { ...(r.imageInfo || {}), ...infos } }));
           setImgStatus((st) => ({ ...st, done: list.length }));
         },

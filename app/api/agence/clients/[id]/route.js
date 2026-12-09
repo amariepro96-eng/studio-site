@@ -58,7 +58,7 @@ export const PATCH = route(
         if (clean && r.result?.content && set.status !== 'generated') clean.content = r.result.content;
         r.result = set.result === null ? null : clean || r.result;
       }
-      if (Array.isArray(set.aiImages)) r.aiImages = set.aiImages.filter((x) => validId(x?.id)).map((x) => ({ id: x.id, ext: ['png', 'webp'].includes(x.ext) ? x.ext : 'jpg', alt: String(x.alt || '').slice(0, 200), ...(x.reel ? { reel: true } : {}) })).slice(0, 20);
+      if (Array.isArray(set.aiImages)) r.aiImages = set.aiImages.filter((x) => validId(x?.id)).map((x) => ({ id: x.id, ext: ['png', 'webp'].includes(x.ext) ? x.ext : 'jpg', alt: String(x.alt || '').slice(0, 200), ...(x.reel ? { reel: true } : {}) })).slice(0, 24);
       if (Array.isArray(set.stockImages)) r.stockImages = set.stockImages.filter((x) => typeof x?.url === 'string' && /^https:\/\//.test(x.url)).slice(0, 12);
       if (Array.isArray(set.picked)) r.picked = set.picked.filter((x) => typeof x === 'string').slice(0, 5);
       if ('choice' in set) r.choice = set.choice && typeof set.choice.modelId === 'string' ? { modelId: set.choice.modelId, comment: String(set.choice.comment || '').slice(0, 2000), at: set.choice.at || new Date().toISOString(), by: set.choice.by === 'agence' ? 'agence' : 'client' } : null;

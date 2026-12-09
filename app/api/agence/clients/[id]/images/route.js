@@ -24,18 +24,20 @@ export const POST = route(
     // Rôle de l'image IA (vue d'ensemble, geste, produit…) : sert à la placer au bon endroit du site
     const role = ROLES.includes(String(form.get('role') || '')) ? String(form.get('role')) : '';
     const dim = role ? dimensions(buffer) : null;
+    // Photo créée pour un seul modèle de la génération (son haut de page)
+    const modele = /^[a-z0-9_-]{4,40}$/i.test(String(form.get('modele') || '')) ? String(form.get('modele')) : '';
     // Les images IA s'ajoutent au dossier ici même : plusieurs arrivent en parallèle
     // Une image d'un ancien lot (génération relancée entre-temps) n'est pas ajoutée
     if (kind === 'ia') {
       const batch = String(form.get('batch') || '');
       await updateClient(id, (r) => {
         if (r.imageBatch && batch !== r.imageBatch) return null;
-        r.aiImages = [...(r.aiImages || []), { id: img.id, ext: img.ext, alt }].slice(-20);
-        if (role) infoImageIa(r, img, { role, buffer });
+        r.aiImages = [...(r.aiImages || []), { id: img.id, ext: img.ext, alt }].slice(-24);
+        if (role) infoImageIa(r, img, { role, buffer, modele });
         return r;
       });
     }
-    return ok({ image: { id: img.id, ext: img.ext, alt, ...(role ? { role, ...(dim || {}) } : {}) } });
+    return ok({ image: { id: img.id, ext: img.ext, alt, ...(role ? { role, ...(dim || {}) } : {}), ...(modele ? { modele } : {}) } });
   },
   { agency: true }
 );
