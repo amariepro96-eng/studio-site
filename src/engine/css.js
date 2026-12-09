@@ -661,6 +661,7 @@ export const MISE_CSS = `
 .hero-pied h1{font-size:clamp(1.6rem,3vw,2.6rem);margin:0;max-width:20ch;color:#fff}
 .hero-pied .lead{color:rgba(255,255,255,.9);margin:0}
 .hero-pied .btn.ghost{color:#fff;border-color:rgba(255,255,255,.75)}
+.a-brutal .hero-pied .btn.ghost,.a-brutal .hero-cover .btn.ghost,.a-brutal .hero-overlay .btn.ghost{color:#000}
 .pied-nom{color:#fff}
 .hero-objet{background:var(--surface);text-align:center}
 .hero-objet .wrap{padding-block:clamp(28px,4vw,60px) clamp(48px,6vw,88px);display:grid;justify-items:center}
