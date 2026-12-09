@@ -1166,6 +1166,22 @@ function badgeTournant(ctx) {
 
 // ---------- Pages complètes ----------
 
+// Produits de la boutique qui reprennent les offres (même nom) : au moins deux, ou la moitié des produits
+const nomSimple = (x) =>
+  String(x || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+export function produitsCommeOffres(content) {
+  const produits = (content?.products || []).map((p) => nomSimple(p?.name)).filter(Boolean);
+  const offres = new Set((content?.services || []).map((x) => nomSimple(x?.name)).filter(Boolean));
+  if (!produits.length || !offres.size) return false;
+  const communs = produits.filter((n) => offres.has(n)).length;
+  return communs >= 2 || communs / produits.length >= 0.5;
+}
+
 // Assemblage de la page d'accueil selon la recette du style
 const SOLID = new Set(['bg', 'surface', 'primary']);
 
@@ -1196,6 +1212,9 @@ function homeBody(ctx) {
   const edite = ctx.accueil;
   const sections = edite ? edite.filter((s) => !s.cache).map((s) => ({ name: s.t, v: s.v, id: s.id })) : m.tokens.map((x, i) => ({ ...x, id: `${x.name}${i}` }));
   const offreIndex = sections.some((t) => t.name === 'offer' && t.v === 'index');
+  // Boutique dont les produits sont les mêmes que les offres : un seul bloc sur l'accueil (modèles récents,
+  // accueil non retouché dans l'éditeur), celui de la boutique ; les offres restent sur leur page
+  const offresEnDouble = shop && ctx.unique && !edite && produitsCommeOffres(ctx.content);
   const marque = (html, id, name) => (ctx.editeur ? marquer(ctx, id, nomModule(name, { boutique: shop, offre: servicesLabel(brief) }), html) : html);
   for (const { name, v, id } of sections) {
     if (ctx.lie) ctx.imposer(photosImposees(ctx.content, id));
@@ -1225,7 +1244,7 @@ function homeBody(ctx) {
         plain((alt) => (shop ? productsPreview(ctx, alt) : v === 'defile' ? defile(ctx, alt) : servicesPreview(ctx, alt, v)));
         break;
       case 'offer2':
-        if (shop) plain((alt) => servicesPreview(ctx, alt, offreIndex ? 'index' : m.variants.services));
+        if (shop && !offresEnDouble) plain((alt) => servicesPreview(ctx, alt, offreIndex ? 'index' : m.variants.services));
         break;
       case 'motsimages':
         plain((alt) => motsImages(ctx, alt));
