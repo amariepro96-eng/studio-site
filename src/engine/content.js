@@ -541,10 +541,24 @@ export function normalizeContent(core, pages, brief) {
 // Chaque modèle reçoit sa propre mise en page (trames.js) : ordre des modules, place des titres,
 // rythme et haut de page diffèrent d'un modèle à l'autre de la même génération.
 // trames : agencements conseillés par la bibliothèque d'inspiration, donnés aux premiers modèles.
-export function conceptsToModels(concepts, brief = {}, { trames = [] } = {}) {
-  const graine = (hashString(`${brief.businessName || ''}|${brief.sector || ''}|${brief.city || ''}`) % 9973) + 1;
-  const mises = repartirMises(concepts.length, { graine, heroes: (i) => herosDuStyle(concepts[i]?.archetype, COMPOSITIONS[concepts[i]?.archetype]?.heroes || []), preferees: trames });
+// tirage : nombre pris au hasard à chaque génération (0 = toujours la même répartition pour ce client).
+// precedents : les modèles de la génération d'avant ; leurs mises en page et hauts de page passent
+// en dernier, pour qu'une nouvelle génération ne redonne pas les mêmes pages.
+export function conceptsToModels(concepts, brief = {}, { trames = [], tirage = 0, precedents = [] } = {}) {
+  const graine = (hashString(`${brief.businessName || ''}|${brief.sector || ''}|${brief.city || ''}${tirage ? '|' + tirage : ''}`) % 9973) + 1;
+  const avant = (Array.isArray(precedents) ? precedents : []).filter((m) => m && !m.variantOf);
+  const heroAvant = new Map(avant.filter((m) => m.mise?.hero).map((m) => [m.archetype, m.mise.hero]));
+  const heroes = (i) => herosDuStyle(concepts[i]?.archetype, COMPOSITIONS[concepts[i]?.archetype]?.heroes || []);
+  const mises = repartirMises(concepts.length, {
+    graine,
+    heroes,
+    preferees: trames,
+    eviter: avant.map((m) => m.mise?.trame).filter(Boolean),
+    heroAvant: (i) => heroAvant.get(concepts[i]?.archetype) || '',
+  });
   // regles : anti-répétition de la page d'accueil (unicite.js), pour les modèles générés à partir d'ici
   // fin : la fin de page (unicite.js), qui tourne d'un modèle à l'autre
-  return concepts.map((c, i) => ({ id: uid(), seed: 0, mise: mises[i], regles: REGLES_UNICITE, fin: FINS[(i + graine) % FINS.length], ...c }));
+  // seed : à partir de la 2e génération, les petites variantes du style (cartes, citations…) changent aussi
+  const seed = avant.length && tirage ? 1 + (tirage % 89) : 0;
+  return concepts.map((c, i) => ({ id: uid(), seed, mise: mises[i], regles: REGLES_UNICITE, fin: FINS[(i + graine) % FINS.length], ...c }));
 }

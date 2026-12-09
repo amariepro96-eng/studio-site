@@ -769,6 +769,7 @@ export default function ClientFile({ id, studioName }) {
       const r = await generateSite(rec.brief, runner, {
         signal: ctl.signal,
         done: partialRef.current,
+        precedents: rec.result?.models || [],
         onPart: (part, state) => setGen((g) => ({ ...g, progress: { ...g.progress, [part]: state } })),
       });
       partialRef.current = {};

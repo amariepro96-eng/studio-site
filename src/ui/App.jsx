@@ -526,6 +526,7 @@ export default function App({ mode = 'client', runner = null, imagesFn = null, i
       const r = await generateSite(brief, useRunner, {
         signal: ctl.signal,
         done: partialRef.current,
+        precedents: result?.models || [],
         onPart: (part, state) => setProgress((p) => ({ ...p, [part]: state })),
       });
       partialRef.current = {};
