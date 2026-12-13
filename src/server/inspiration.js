@@ -25,6 +25,7 @@ import { ARCHETYPES, MOODS } from '../engine/archetypes.js';
 import { TRAMES_INSPIRATION, DESCRIPTIONS_TRAMES } from '../engine/trames.js';
 import { parseJsonLoose } from '../engine/util.js';
 import { resumeDesign, reperesDe, lignesReperes, niveauFrequentation } from '../engine/mesures.js';
+import { lignesEffets, resumeEffets } from '../engine/effets.js';
 import { rangTranco } from './frequentation.js';
 
 export const MAX_SITES_CLIENT = 4; // sites cités par le client
@@ -367,6 +368,7 @@ export async function analyserVisite(visite, { brief, source }) {
     r.couleurs?.length ? `Couleurs relevées : ${r.couleurs.slice(0, 8).join(', ')}` : '',
     r.outil ? `Outil de création : ${S(r.outil, 40)}` : '',
     r.design ? `Mesures relevées dans la page (exactes) :\n${lignesReperes(reperesDe([{ design: resumeDesign(r.design) }], { min: 1 }), { seul: true }).map((l) => `- ${l}`).join('\n')}` : '',
+    r.effets ? `Effets relevés en faisant défiler la page (exacts, à juger sur les captures pour leur qualité) :\n${lignesEffets(r.effets).map((l) => `- ${l}`).join('\n')}` : '',
     visite.frequentation ? `Fréquentation : ${niveauFrequentation(visite.frequentation.rang).label.toLowerCase()}${visite.frequentation.rang ? ` (rang ${visite.frequentation.rang} du classement mondial Tranco)` : ''}` : '',
     visite.pages?.length > 1 ? `Pages intérieures vues : ${visite.pages.slice(1).map((p) => S(p.titre, 60) || p.url).join(' · ')}` : '',
   ]
@@ -546,6 +548,8 @@ export function entreeIndex(fiche, metiers = [], avant = null) {
     // Mesures de mise en forme (repères par métier) et rang de fréquentation (0 = hors du million)
     ...(fiche.releve?.design ? { design: resumeDesign(fiche.releve.design) } : {}),
     ...(fiche.frequentation ? { rang: fiche.frequentation.rang || 0 } : {}),
+    // Effets du site (niveau sobre / animé / plein la vue) ; essayé sans succès : on ne réessaie pas
+    ...(fiche.releve?.effets ? { effets: resumeEffets(fiche.releve.effets) } : fiche.effetsEssayes ? { effetsEssayes: true } : {}),
     vignette: (fiche.captures || []).find((c) => c.nom === 'ecran')?.id || fiche.captures?.[0]?.id || '',
     // Dossiers clients pour lesquels ce site a servi : on évite de donner les mêmes à tout le monde
     utilisePar: (avant?.utilisePar || []).slice(-20),
@@ -833,11 +837,18 @@ export async function traiterSite(c, { brief = {}, metier = '', collecte = '' } 
   return fiche;
 }
 
-// Fiche visitée avant les mesures de mise en forme : nouvelle visite de l'accueil seulement, sans IA
-// (quelques secondes, aucun frais). Une seule tentative par fiche ; un échec ne bloque rien.
+// Fiche visitée avant les mesures de mise en forme ou avant le relevé des effets : nouvelle visite
+// de l'accueil seulement, sans IA (quelques secondes, aucun frais). Une seule tentative par fiche
+// et par relevé ; un échec ne bloque rien.
+export function manqueReleve(fiche) {
+  if (!fiche) return false;
+  return (!fiche.releve?.design && !fiche.mesuresEssayees) || (!fiche.releve?.effets && !fiche.effetsEssayes);
+}
+
 export async function completerMesures(fiche) {
-  if (!fiche || fiche.releve?.design || fiche.mesuresEssayees) return fiche;
+  if (!manqueReleve(fiche)) return fiche;
   let design = null;
+  let effets = null;
   let frequentation = fiche.frequentation || null;
   let navigateur;
   try {
@@ -845,13 +856,17 @@ export async function completerMesures(fiche) {
     navigateur = await ouvrirNavigateur();
     const visite = await avecDelai(visiterSite(navigateur, fiche.urlFinale || fiche.url, { interieures: 0 }), 45_000, 'La visite du site a pris trop de temps.');
     design = visite.releve?.design || null;
+    effets = visite.releve?.effets || null;
     frequentation = await Promise.race([rang, new Promise((r) => setTimeout(() => r(null), 3000))]);
   } catch {
     // Site devenu injoignable : la fiche reste telle quelle
   } finally {
     await navigateur?.close().catch(() => {});
   }
-  const maj = { ...fiche, releve: { ...(fiche.releve || {}), ...(design ? { design } : {}) }, ...(frequentation ? { frequentation } : {}), mesuresEssayees: maintenant() };
+  const releve = { ...(fiche.releve || {}) };
+  if (design && !releve.design) releve.design = design;
+  if (effets) releve.effets = effets;
+  const maj = { ...fiche, releve, ...(frequentation ? { frequentation } : {}), mesuresEssayees: fiche.mesuresEssayees || maintenant(), effetsEssayes: maintenant() };
   await saveFicheSite(fiche.id, maj);
   await updateInspirationIndex((idx) => {
     const e = idx.sites[fiche.id];
@@ -860,6 +875,33 @@ export async function completerMesures(fiche) {
     return idx;
   }).catch((e) => console.warn('[inspiration] mesures', e?.message));
   return maj;
+}
+
+// Sites de la bibliothèque dont les effets n'ont pas encore été relevés
+export function sitesSansEffets(idx) {
+  return Object.values(idx?.sites || {}).filter((e) => !e.effets && !e.effetsEssayes);
+}
+
+// Relève les effets des sites déjà dans la bibliothèque, l'un après l'autre, pendant au plus
+// `budgetMs` (sans IA, aucun frais). Renvoie { faits, restants }.
+export async function releverEffetsBibliotheque({ budgetMs = 200_000 } = {}) {
+  const debut = Date.now();
+  let faits = 0;
+  for (const e of sitesSansEffets(await getInspirationIndex())) {
+    if (Date.now() - debut > budgetMs) break;
+    const fiche = await getFicheSite(e.id).catch(() => null);
+    if (!fiche) {
+      await updateInspirationIndex((idx) => {
+        if (!idx.sites[e.id]) return null;
+        idx.sites[e.id].effetsEssayes = true;
+        return idx;
+      }).catch(() => {});
+      continue;
+    }
+    await completerMesures(fiche).catch(() => {});
+    faits++;
+  }
+  return { faits, restants: sitesSansEffets(await getInspirationIndex()).length };
 }
 
 /**
