@@ -5,6 +5,7 @@ import { sectorLabel, GOALS, FEATURES, PAGES } from './questions.js';
 import { CONSIGNE_ANTI_IA } from './lookia.js';
 import { consigneReglages } from './reglages.js';
 import { marqueDe } from './color.js';
+import { sitesTexte } from './reference.js';
 
 export const SYSTEM = `Tu es directeur artistique et rédacteur web senior dans une agence française qui crée des sites pour des TPE et des indépendants.
 Tu écris en français, en vouvoyant le visiteur, avec des phrases courtes, concrètes et naturelles. Pas de jargon marketing creux (« leader », « excellence », « incontournable », « n°1 »), pas d'emojis.
@@ -72,7 +73,9 @@ ${absents.length ? `- reprends ${absents.length > 1 ? 'les directions' : 'la dir
 - d'autres réglages de mise en forme (titre, interligne, espace, boutons) quand plusieurs choix conviennent.`;
 }
 
-function conceptsPrompt(brief, reperes = '', precedents = []) {
+function conceptsPrompt(brief, reperes = '', precedents = [], sites = []) {
+  const blocSites = sitesTexte(sites);
+  const nSites = Math.min(10, (Array.isArray(sites) ? sites : []).filter((r) => r?.id).length);
   const catalog = ARCHETYPES.map((a) => `- ${a.id} : ${a.name} — ${a.pitch}`).join('\n');
   return `Voici le brief d'un client qui veut un site internet :
 <brief>
@@ -90,10 +93,21 @@ Contraintes :
 - subheadline : une phrase de 12 à 25 mots, concrète, qui précise l'offre.
 - cta : 1 à 4 mots, un verbe d'action cohérent avec l'objectif principal (ex. « Réserver une table », « Demander un devis », « Voir la boutique », « Nous appeler »).
 - why : une phrase de 20 mots maximum qui explique au client pourquoi cette direction lui correspond.
-${reperes ? `\n${reperes}\n` : ''}${consigneReglages(Boolean(reperes))}${consigneCouleurs(brief)}${consignePrecedents(precedents)}
+${blocSites ? `
+${blocSites}
+
+Pour les ${nSites} premières propositions, chacune d'après son site :
+- site : le numéro du site dont elle s'inspire (1 pour la première, 2 pour la deuxième…), chaque numéro une seule fois.
+- archetype : la direction la plus proche de ce site (son ambiance, son allure, sa mise en page) ; si elle est déjà prise par une proposition précédente, la suivante la plus proche.
+- headline, subheadline et cta prennent le ton et l'esprit de ce site, appliqués aux faits du brief : un site sobre et chic donne une accroche courte et posée, un site joyeux une accroche vive, un site technique une accroche précise.
+- why : reste écrit pour le client, qui le lira : ne nomme jamais le site ; dis ce que la proposition lui apporte.
+- reglages : proches de l'allure de ce site (titres grands ou discrets, espace, boutons, fond clair ou sombre).
+Ne reprends aucun texte, slogan, nom ni prix de ces sites : seulement leur esprit.${nSites < 10 ? `
+Les propositions suivantes n'ont pas de site : "site": 0.` : ''}
+` : ''}${reperes ? `\n${reperes}\n` : ''}${consigneReglages(Boolean(reperes))}${consigneCouleurs(brief)}${consignePrecedents(precedents)}
 
 Réponds uniquement avec ce JSON :
-{"models":[{"archetype":"epure","headline":"…","subheadline":"…","cta":"…","why":"…","reglages":{"titre":1,"texte":17,"interligne":1.62,"espace":1,"boutons":"style","fond":"style"}}]}`;
+{"models":[{${blocSites ? '"site":1,' : ''}"archetype":"epure","headline":"…","subheadline":"…","cta":"…","why":"…","reglages":{"titre":1,"texte":17,"interligne":1.62,"espace":1,"boutons":"style","fond":"style"}}]}`;
 }
 
 function corePrompt(brief) {
@@ -178,10 +192,10 @@ function avecInspiration(user, part, inspiration) {
   return user.replace('</brief>\n', `</brief>\n\n${inspiration}${consigne}\n`);
 }
 
-export function buildPrompt(part, brief, { inspiration = '', reperes = '', precedents = [] } = {}) {
+export function buildPrompt(part, brief, { inspiration = '', reperes = '', precedents = [], sites = [] } = {}) {
   switch (part) {
     case 'concepts':
-      return { system: SYSTEM, user: avecInspiration(conceptsPrompt(brief, reperes, precedents), part, inspiration), maxTokens: 16000 };
+      return { system: SYSTEM, user: avecInspiration(conceptsPrompt(brief, reperes, precedents, sites), part, inspiration), maxTokens: 16000 };
     case 'core':
       return { system: SYSTEM, user: avecInspiration(corePrompt(brief), part, inspiration), maxTokens: 16000 };
     case 'pages':

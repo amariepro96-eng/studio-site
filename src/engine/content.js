@@ -419,6 +419,9 @@ export function normalizeConcepts(raw, brief) {
     // Réglages de mise en forme choisis par l'IA (bornés ; absents = ceux de la direction)
     const reglages = nettoyerReglages(item.reglages);
     if (reglages) concept.reglages = reglages;
+    // Site de la bibliothèque dont la proposition s'inspire (numéro à partir de 1)
+    const site = Math.round(Number(item.site));
+    if (site >= 1 && site <= 12) concept.site = site;
     if (!ARCHETYPE_MAP[id] || seen.has(id) || !concept.headline || !concept.subheadline) continue;
     seen.add(id);
     out.push(concept);
@@ -562,10 +565,21 @@ export function conceptsToModels(concepts, brief = {}, { trames = [], tirage = 0
   // regles : anti-répétition de la page d'accueil (unicite.js), pour les modèles générés à partir d'ici
   // fin : la fin de page (unicite.js), qui tourne d'un modèle à l'autre
   // Un site de la bibliothèque par modèle : le mieux accordé à sa direction
-  const refs = attribuerReferences(
-    concepts.map((c) => c.archetype),
-    (Array.isArray(references) ? references : []).map(nettoyerReference).filter(Boolean)
-  );
+  const propres = (Array.isArray(references) ? references : []).map(nettoyerReference).filter(Boolean);
+  // L'IA a écrit chaque proposition d'après un site précis (« site » : son numéro) : il reste le sien.
+  // Les propositions sans numéro valable reçoivent les sites restants, par style proche.
+  const refs = new Array(concepts.length).fill(null);
+  const pris = new Set();
+  concepts.forEach((c, i) => {
+    const j = (c.site || 0) - 1;
+    if (j >= 0 && j < propres.length && !pris.has(j)) {
+      refs[i] = propres[j];
+      pris.add(j);
+    }
+  });
+  const libres = concepts.map((_, i) => i).filter((i) => !refs[i]);
+  const restes = propres.filter((_, j) => !pris.has(j));
+  attribuerReferences(libres.map((i) => concepts[i].archetype), restes).forEach((r, k) => (refs[libres[k]] = r));
   // L'agencement de l'accueil du site de référence, quand aucun autre modèle ne l'a déjà pris
   const imposees = new Set();
   refs.forEach((r, i) => {

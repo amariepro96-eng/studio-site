@@ -10,11 +10,13 @@ const obj = (properties) => ({ type: 'object', properties, required: Object.keys
 const list = (items) => ({ type: 'array', items });
 const iconEnum = { type: 'string', enum: ICON_NAMES };
 
-export function schemaFor(part, brief) {
+export function schemaFor(part, brief, { sites = 0 } = {}) {
   if (part === 'concepts') {
     return obj({
       models: list(
         obj({
+          // Numéro du site de la bibliothèque dont la proposition s'inspire (0 = aucun)
+          ...(sites ? { site: { type: 'integer' } } : {}),
           archetype: { type: 'string', enum: ARCHETYPES.map((a) => a.id) },
           headline: str,
           subheadline: str,

@@ -127,8 +127,9 @@ export async function POST(req) {
           return [];
         })
       : [];
-  const prompt = buildPrompt(part, brief, { inspiration, reperes, precedents });
-  const schema = schemaFor(part, brief);
+  // L'IA lit les sites avant d'écrire : chaque proposition d'après le sien (prompts.js)
+  const prompt = buildPrompt(part, brief, { inspiration, reperes, precedents, sites: references });
+  const schema = schemaFor(part, brief, { sites: references.length });
   const client = new Anthropic({
     apiKey: cfg.apiKey,
     maxRetries: 3,
@@ -156,7 +157,7 @@ export async function POST(req) {
       problems = validatePart(part, data, brief);
       // Agencements des meilleurs sites de la bibliothèque : donnés aux premiers modèles (trames.js)
       // Sites de référence : un par modèle (content.js conceptsToModels)
-      if (!problems.length) return Response.json({ data: part === 'concepts' ? { ...data, ...(tramesConseillees.length ? { tramesConseillees } : {}), ...(references.length ? { references } : {}) } : data });
+      if (!problems.length) return Response.json({ data: part === 'concepts' ? { ...data, ...(tramesConseillees.length ? { tramesConseillees } : {}), ...(references.length ? { references: references.map(({ notes, ...r }) => r) } : {}) } : data });
       console.warn('[generate]', part, 'réponse incomplète :', problems.join(' ; '));
     }
     return fail(422, `La réponse de l’IA était incomplète (${problems.join(' ; ')}).`, 'incomplete');

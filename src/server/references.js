@@ -2,7 +2,7 @@
 // D'abord les sites analysés pour ce dossier, puis ceux du même métier, puis les plus remarquables
 // des autres métiers. Fichier léger : la route de génération ne charge pas le navigateur de l'agent.
 import { getInspirationIndex, getFicheSite } from './store.js';
-import { adnDeFiche, choisirReferences } from '../engine/reference.js';
+import { adnDeFiche, choisirReferences, notesDeFiche } from '../engine/reference.js';
 import { GEANTS } from '../engine/geants.js';
 import { hashString } from '../engine/util.js';
 
@@ -94,6 +94,8 @@ export async function referencesPourGeneration(brief = {}, { dossier = null, evi
   fiches.forEach((f, i) => {
     const adn = f ? adnDeFiche(f) : null;
     if (!adn) return;
+    // Pour l'IA qui écrit les propositions (prompts.js) ; jamais gardé dans le modèle
+    adn.notes = notesDeFiche(f);
     const c = lus[i];
     prets.push({ adn, note: f.analyse?.note || c.e.note, originalite: f.analyse?.originalite || c.e.originalite, priorite: c.priorite, usage: c.usage });
   });
