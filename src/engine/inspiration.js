@@ -292,10 +292,11 @@ export function planCollecte(metier, rang = 0, { angle = '', specialite = '', co
   };
 }
 
-// Ordre de grandeur affiché avant de lancer : ~1 minute et ~0,05 € par site, ~0,15 € par recherche
+// Ordre de grandeur affiché avant de lancer : ~45 secondes et ~0,05 € par site (visite allégée),
+// ~0,25 € par métier (deux recherches en même temps, plus courtes)
 export function estimationCollecte(nbMetiers, parMetier, ouvriers = 3) {
   const sites = Math.max(0, nbMetiers) * Math.max(0, parMetier);
-  const minutes = Math.ceil((sites * 1.1 + nbMetiers * 1.5) / Math.max(1, ouvriers));
-  const euros = sites * 0.05 + nbMetiers * 0.15;
+  const minutes = Math.ceil((sites * 0.8 + nbMetiers * 1.2) / Math.max(1, ouvriers));
+  const euros = sites * 0.05 + nbMetiers * 0.25;
   return { sites, minutes: Math.max(sites ? 3 : 0, minutes), euros: Math.round(euros * 10) / 10 };
 }

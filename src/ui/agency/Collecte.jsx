@@ -305,7 +305,7 @@ export default function Collecte({ onNouveauxSites, onVoir }) {
               placeholder="ex. fleuriste à Lyon, style épuré et lumineux, comme www.exemple.fr"
             />
             <span className="muted small">
-              Écris ce que tu cherches : un métier, un style, une ville, des sites à visiter. Les adresses de sites écrites ici sont visitées en premier.
+              Écris ce que tu cherches : un métier, un style, une ville, des sites à visiter. Les adresses de sites écrites ici sont visitées en premier. Chaque site trouvé est vérifié : s’il ne correspond pas à ta consigne, il est écarté et remplacé.
               {consigne.trim() && !metiers.length
                 ? metierLu
                   ? ` Métier reconnu : ${metierLabel(metierLu)} (coche un autre métier si ce n’est pas le bon).`
