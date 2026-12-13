@@ -20,6 +20,7 @@ import { couleursMarque } from '../../engine/color.js';
 import { renderPage, sitePages } from '../../engine/render.js';
 import { resumeReglages } from '../../engine/reglages.js';
 import { BORNES_REFERENCE } from '../../engine/reference.js';
+import { NB_SUR_MESURE } from '../../engine/surmesure.js';
 import { buildZip, zipName } from '../../engine/zip.js';
 import { generateSite, apiRunner, apiImages } from '../../ai/generate.js';
 import { apiImageGen, generateImages, TARGET_VISUALS } from '../../ai/images.js';
@@ -778,13 +779,14 @@ export default function ClientFile({ id, studioName }) {
         signal: ctl.signal,
         done: partialRef.current,
         precedents: rec.result?.models || [],
+        surMesure: runner ? NB_SUR_MESURE : 0,
         onPart: (part, state) => setGen((g) => ({ ...g, progress: { ...g.progress, [part]: state } })),
       });
       partialRef.current = {};
       if (ctl.signal.aborted) return;
       // Nouveau lot d'images : une image d'une génération précédente encore en route sera ignorée
       const imageBatch = Math.random().toString(36).slice(2, 12);
-      const client = await save({ result: r, status: 'generated', aiImages: [], stockImages: [], picked: [], choice: null, imageBatch }, `Propositions générées (${r.models.length} modèles${r.source === 'demo' ? ', textes génériques' : ''})`);
+      const client = await save({ result: r, status: 'generated', aiImages: [], stockImages: [], picked: [], choice: null, imageBatch }, `Propositions générées (${r.models.length} modèles${r.models.some((m) => m.surMesure) ? `, dont ${r.models.filter((m) => m.surMesure).length} sur mesure` : ''}${r.source === 'demo' ? ', textes génériques' : ''})`);
       setGen(null);
       // L'IA regarde d'abord les photos du client, puis crée les images qui manquent
       // (de nouveau si un service a changé de nom depuis la dernière analyse)
@@ -904,6 +906,7 @@ export default function ClientFile({ id, studioName }) {
       <section className="panel">
         <Generating
           progress={gen.progress}
+          surMesure={runner ? NB_SUR_MESURE : 0}
           name={name}
           source={runner ? 'ai' : 'demo'}
           failure={gen.failure}

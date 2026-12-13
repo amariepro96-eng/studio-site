@@ -13,9 +13,10 @@ import { aujourdhui, jourValide, decaler, jourTexte, fenetreAnnonce, dansFenetre
 import { balisesSeo } from './seo.js';
 import { appliquerReglages, paletteDuFond } from './reglages.js';
 import { apparenceDuSite, habiller, reglagesDe, BORNES_AGENCE } from './apparence.js';
-import { accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsDePage, pageEditee, clePhotosPage } from './edition.js';
+import { CLE_PHOTOS_SUR_MESURE, accueilEdite, accueilLie, photosImposees, heroValide, nomModule, blocsDePage, pageEditee, clePhotosPage } from './edition.js';
 import { avecUnicite, nettoyerTrame, finDuModele, suiviTextes, HEROS_NOM_GEANT } from './unicite.js';
 import { appliquerReference, BORNES_REFERENCE } from './reference.js';
+import { surMesureValide, habillerSurMesure, donneesAccueil, remplir, scriptSurMesure, CSS_SUR_MESURE } from './surmesure.js';
 
 const SERIF_FONTS = ['Fraunces', 'Cormorant Garamond', 'Young Serif', 'Lora', 'Alfa Slab One', 'Marcellus', 'Shippori Mincho', 'Playfair Display', 'Source Serif 4', 'Instrument Serif', 'Libre Caslon Display', 'Libre Caslon Text', 'Bodoni Moda', 'Cinzel', 'DM Serif Display', 'Alegreya', 'Zilla Slab', 'Gilda Display', 'EB Garamond', 'Libre Baskerville', 'Abril Fatface', 'Limelight', 'Prata', 'Italiana'];
 const LIGHT_ART = ['serif', 'soft', 'grid', 'leaf', 'blob', 'arch', 'confetti', 'sunset'];
@@ -40,7 +41,10 @@ export function resolveModel(model) {
   // Site de la bibliothèque d'inspiration dont le modèle part (reference.js) : polices, allure des
   // titres, coins ; ses couleurs pour la version 1 seulement (les versions 2 à 4 gardent leurs palettes)
   const declinee = flavor ? applyFlavor(baseArch, flavor) : baseArch;
-  const habillee = habiller(model.reference ? appliquerReference(declinee, model.reference, { couleurs: !model.variantOf }) : declinee, apparence);
+  // Modèle sur mesure (surmesure.js) : ses polices et sa palette valent pour tout le site
+  const surMesure = surMesureValide(model.surMesure) ? model.surMesure : null;
+  const referencee = model.reference ? appliquerReference(declinee, model.reference, { couleurs: !model.variantOf }) : declinee;
+  const habillee = habiller(surMesure ? habillerSurMesure(referencee, surMesure) : referencee, apparence);
   const arch = reglagesAp
     ? appliquerReglages(habillee, { ...(model.reglages || {}), ...reglagesAp }, BORNES_AGENCE)
     : appliquerReglages(habillee, model.reglages, model.reference ? BORNES_REFERENCE : undefined);
@@ -80,8 +84,8 @@ export function resolveModel(model) {
   const offerTok = tokens.find((x) => x.name === 'offer');
   // L'offre qui défile n'existe que sur l'accueil : la page des services prend les cartes en photo
   const offerVariant = offerTok?.v === 'defile' ? 'cards' : offerTok?.v || variants.services;
-  const paletteIndex = apparence?.palette ? 0 : Number.isInteger(model.paletteIndex) ? model.paletteIndex : paletteDuFond(arch, model.reglages) ?? seed % arch.palettes.length;
-  return { ...model, seed, arch, comp, flavor, variants, tokens, offerVariant, paletteIndex, mise };
+  const paletteIndex = apparence?.palette || surMesure ? 0 : Number.isInteger(model.paletteIndex) ? model.paletteIndex : paletteDuFond(arch, model.reglages) ?? seed % arch.palettes.length;
+  return { ...model, seed, arch, comp, flavor, variants, tokens, offerVariant, paletteIndex, mise, surMesure };
 }
 
 // brandColor : couleur principale de la marque. secondaires : ses autres couleurs (la 1re
@@ -227,7 +231,8 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
   const apparence = apparenceDuSite(content);
   const m = resolveModel(apparence ? { ...model, apparence } : model);
   const arch = m.arch;
-  const t = themeDuSite(arch, m.paletteIndex, brief, apparence, { marqueSurBoutons: Boolean(model.reference) });
+  // Sur mesure : les couleurs choisies par l'IA (elle a reçu celles du client), sauf couleur posée par l'agence
+  const t = m.surMesure ? computeTheme(arch, m.paletteIndex, apparence?.couleur || '', []) : themeDuSite(arch, m.paletteIndex, brief, apparence, { marqueSurBoutons: Boolean(model.reference) });
   const pages = sitePages(brief, content);
   const has = (slug) => pages.some((p) => p.slug === slug);
   const link = (slug) => (mode === 'export' ? `href="${slug}.html"` : `href="#${slug}" data-page="${slug}"`);
@@ -311,7 +316,9 @@ function makeCtx({ brief, content, model, images, mode, page, imageSize, jour, e
   const textes = unique ? suiviTextes() : null;
   const premier = (cands) => cands.find((x) => String(x || '').trim()) || '';
   const neuf = (...cands) => (textes ? textes.neuf(...cands) || (accueil ? premier(cands) : '') : premier(cands));
-  return { brief, content, m, arch, t, pages, has, link, visual, visualInner, imgAt, take, takeDistinct, imposer, accueil, lie, unique, textes, neuf, neuves, editeur: editeur || null, mode, page, name, imgs, jour: jourValide(jour) ? jour : aujourdhui() };
+  // Photos de l'accueil sur mesure choisies dans l'éditeur
+  const photosAccueil = m.surMesure ? photosImposees(content, CLE_PHOTOS_SUR_MESURE) : null;
+  return { brief, content, m, arch, t, pages, has, link, visual, visualInner, imgAt, take, takeDistinct, imposer, accueil, lie, unique, textes, neuf, neuves, editeur: editeur || null, mode, imageSize, page, name, imgs, photosAccueil, jour: jourValide(jour) ? jour : aujourdhui() };
 }
 
 // Éditeur : repère chaque section dans l'aperçu (clic pour la choisir) ; rien de tout ça dans le site publié
@@ -1205,6 +1212,18 @@ export function produitsCommeOffres(content) {
 // Assemblage de la page d'accueil selon la recette du style
 const SOLID = new Set(['bg', 'surface', 'primary']);
 
+// Page d'accueil dessinée par l'IA (surmesure.js) : ses repères remplis avec les textes et photos du dossier
+function accueilSurMesure(ctx) {
+  const d = donneesAccueil(ctx, { cta: primaryCta(ctx), cta2: secondaryCta(ctx), telHref, mapsHref, servicesLabel, parseReviews, heroEdite: heroEdite(ctx) });
+  const html = remplir(ctx.m.surMesure.html, d);
+  const photo = (n) => {
+    const v = d['photo:' + n];
+    return (typeof v === 'function' ? v() : v).brut;
+  };
+  ctx.smCss = ctx.m.surMesure.css.replace(/\{\{photo:([1-8])\}\}/g, (x, n) => `"${photo(n)}"`);
+  return `<div class="sm">${html}</div>`;
+}
+
 function homeBody(ctx) {
   const { m, arch, brief } = ctx;
   const shop = brief.siteType === 'boutique';
@@ -1576,21 +1595,24 @@ export function renderPage(slug, { brief, content, model, images, mode = 'previe
       body = legalBody(ctx);
       break;
     default:
-      body = homeBody(ctx);
+      body = m.surMesure ? accueilSurMesure(ctx) : homeBody(ctx);
   }
+  const sm = slug === 'index' && ctx.smCss !== undefined;
   const label = pages.find((p) => p.slug === slug)?.label || (slug === 'mentions-legales' ? 'Mentions légales' : '');
   const title = slug === 'index' ? content.seo?.title || `${name} — ${content.brand?.tagline || ''}` : `${label} — ${name}`;
   const description = content.seo?.description || content.brand?.short || brief.description || '';
   const shop = brief.siteType === 'boutique' && (content.products || []).length ? cartUi(ctx) : '';
-  const stripes = arch.stripes ? '<div class="stripes"></div>' : '';
+  const stripes = arch.stripes && !sm ? '<div class="stripes"></div>' : '';
   const mise = m.mise ? ` tt-${m.mise.tetes} ry-${m.mise.rythme} tr-${m.mise.trame}${m.mise.deco ? ' deco-' + m.mise.deco : ''}` : '';
-  const badge = m.mise?.deco === 'badge' ? badgeTournant(ctx) : '';
+  const badge = m.mise?.deco === 'badge' && !sm ? badgeTournant(ctx) : '';
   // Une page d'accueil réorganisée dans l'éditeur peut recevoir les modules récents : leurs styles suivent
   const avecMise = Boolean(m.mise || content.edition?.accueil || content.edition?.pages);
   // Référencement : seulement dans le site livré (zip ou mise en ligne), pas dans les aperçus
   const seo = mode === 'export' ? balisesSeo(slug, { brief, content, name, title, description, images }) : '';
   const outils = ctx.editeur ? `<style>${EDITEUR_CSS}</style><script>${EDITEUR_SCRIPT}</script>` : '';
-  return `<!doctype html><html lang="fr" class="a-${arch.id}${m.flavor ? ' fl-' + m.flavor.id : ''} nav-${m.variants.nav}${mise}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(String(description).slice(0, 160))}">${seo}<link rel="icon" href="${favicon(name, t)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fontsHref(arch)}"><style>${cssVars(arch, t)}${BASE_CSS}${arch.css}${m.comp.css || ''}${avecMise ? MISE_CSS : ''}${ESPACE_CSS}${annoncesCss(ctx)}</style></head><body><a class="skip" href="#main">Aller au contenu</a>${annoncesBar(ctx)}${header(ctx)}<main id="main">${body}</main>${stripes}${footer(ctx)}${shop}${badge}<script>${SCRIPT(mode !== 'export', ctx.jour)}</script>${outils}</body></html>`;
+  const smTete = sm ? `<style>${CSS_SUR_MESURE}${ctx.smCss}</style><script>document.documentElement.classList.add('sm-js')</script>` : '';
+  const smPied = sm ? `<script>${scriptSurMesure(m.surMesure.js)}</script>` : '';
+  return `<!doctype html><html lang="fr" class="a-${arch.id}${m.flavor ? ' fl-' + m.flavor.id : ''} nav-${m.variants.nav}${mise}${sm ? ' sm-page' : ''}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(String(description).slice(0, 160))}">${seo}<link rel="icon" href="${favicon(name, t)}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${fontsHref(arch)}"><style>${cssVars(arch, t)}${BASE_CSS}${arch.css}${m.comp.css || ''}${avecMise ? MISE_CSS : ''}${ESPACE_CSS}${annoncesCss(ctx)}</style>${smTete}</head><body><a class="skip" href="#main">Aller au contenu</a>${annoncesBar(ctx)}${header(ctx)}<main id="main">${body}</main>${stripes}${footer(ctx)}${shop}${badge}<script>${SCRIPT(mode !== 'export', ctx.jour)}</script>${smPied}${outils}</body></html>`;
 }
 
 export function allPageSlugs(brief, content) {

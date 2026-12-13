@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Texte, Zone, Confirmer } from './Champs.jsx';
 import { Section } from './Rubriques.jsx';
-import { MODULES, TEXTES, LISTES, NOMS_HEROS, BLOC_SITE, nomModule, textesDuModule, listeDuModule, photosDuModule, modulesAjoutables, blocsDePage, blocFixe, blocMasquable, clePhotosPage } from '../../../engine/edition.js';
+import { MODULES, TEXTES, LISTES, NOMS_HEROS, BLOC_SITE, nomModule, textesDuModule, listeDuModule, photosDuModule, modulesAjoutables, blocsDePage, blocsAccueilSurMesure, blocFixe, blocMasquable, clePhotosPage } from '../../../engine/edition.js';
 import { nouvelId, MAX_PHOTOS } from '../../../engine/espace.js';
 import { prepareImage } from '../../../ai/images.js';
 import { uploadImage } from '../../api.js';
@@ -666,7 +666,7 @@ function BlocsFixes({ blocs, etat, maj, lecture, erreurs, boutique, images, choi
 }
 
 // ---------- L'onglet ----------
-export function Editeur({ etat, maj, erreurs, lecture, ctx, pages, page, onPage, choisi, onChoisir, images, boutique, offre, heroes, heroModele, ouvrirOnglet }) {
+export function Editeur({ etat, maj, erreurs, lecture, ctx, pages, page, onPage, choisi, onChoisir, images, boutique, offre, heroes, heroModele, ouvrirOnglet, surMesure = false }) {
   const [photos, setPhotos] = useState(null);
   const [site, setSite] = useState(false);
   const pageEditable = pages.filter((p) => p.slug !== 'mentions-legales');
@@ -699,7 +699,12 @@ export function Editeur({ etat, maj, erreurs, lecture, ctx, pages, page, onPage,
           ))}
         </select>
       </div>
-      {slug === 'index' ? (
+      {slug === 'index' && surMesure ? (
+        <>
+          <p className="q-hint">Cette page d’accueil a été dessinée sur mesure : sa mise en page et ses effets restent tels quels, ses textes et ses photos se changent ici.</p>
+          <BlocsFixes blocs={blocsAccueilSurMesure({ boutique, offre })} {...commun} choisi={choisi} onChoisir={onChoisir} />
+        </>
+      ) : slug === 'index' ? (
         <SectionsAccueil {...commun} offre={offre} heroes={heroes} heroModele={heroModele} choisi={choisi} onChoisir={onChoisir} />
       ) : (
         <SectionsPage {...commun} slug={slug} offre={offre} choisi={choisi} onChoisir={onChoisir} />

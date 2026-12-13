@@ -95,6 +95,26 @@ export const LISTES = {
   etapes: { chemin: 'process.steps', label: 'Étapes', resume: 'Étapes modifiées', max: 4, ajout: 'Ajouter une étape' },
 };
 
+// ---------- Page d'accueil sur mesure (surmesure.js) ----------
+// Sa mise en page est dessinée par l'IA : on n'y range pas de sections, mais tous ses textes,
+// ses listes et ses photos se changent ici comme ailleurs
+export const CLE_PHOTOS_SUR_MESURE = 'p-accueil-sm';
+export function blocsAccueilSurMesure({ boutique = false, offre = 'L’offre' } = {}) {
+  return [
+    { id: 'sm-haut', label: 'Haut de page', textes: ['heroTitre', 'heroSous', 'heroBouton', 'accroche'] },
+    { id: 'sm-photos', label: 'Photos de l’accueil', aide: 'Dans l’ordre : la 1re va en haut de page, les suivantes dans la page.', photos: { cle: CLE_PHOTOS_SUR_MESURE, n: 8 } },
+    { id: 'sm-phrase', label: 'Phrase forte', textes: ['statement'] },
+    { id: 'sm-points', label: 'Points forts', textes: ['highlightsTitle', 'highlightsIntro'], liste: 'points' },
+    { id: 'sm-offre', label: offre, textes: ['servicesTitle', 'servicesIntro'], aide: 'Les lignes, prix et descriptions se changent dans la rubrique de l’offre.', lien: 'offre' },
+    ...(boutique ? [{ id: 'sm-boutique', label: 'Boutique', textes: ['productsTitle', 'productsIntro'], lien: 'boutique' }] : []),
+    { id: 'sm-apropos', label: 'Présentation', textes: ['aboutTitle', 'aboutIntro', 'aboutQuote'] },
+    { id: 'sm-etapes', label: 'Étapes', textes: ['processTitle', 'processIntro'], liste: 'etapes' },
+    { id: 'sm-avis', label: 'Avis clients', textes: ['reviewsTitle', 'avis'] },
+    { id: 'sm-cta', label: 'Appel à l’action', textes: ['ctaTitre', 'ctaTexte'] },
+    { id: 'sm-infos', label: 'Adresse, horaires, téléphone', aide: 'Ils se changent dans « Horaires et contact ».', lien: 'horaires' },
+  ];
+}
+
 // ---------- Les autres pages (blocs fixes, textes et photos modifiables) ----------
 export function blocsDePage(slug, { boutique = false, offre = 'L’offre' } = {}) {
   const cta = { id: 'cta', label: 'Appel à l’action', textes: ['ctaTitre', 'ctaTexte', 'heroBouton'] };

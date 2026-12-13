@@ -31,9 +31,12 @@ export function infosPubliques(info) {
   return Object.fromEntries(Object.entries(info).map(([k, { raison, at, analyse, ...x }]) => [k, x]));
 }
 
+// Le site de la bibliothèque dont part un modèle sur mesure : réservé à l'agence
+const modelePublic = (m) => (m?.surMesure?.site ? { ...m, surMesure: { ...m.surMesure, site: undefined } } : m);
+
 export function proposalsView(rec) {
   if (!PROPOSED.includes(rec.status) || !rec.result) return { id: rec.id, ready: false, name: rec.brief?.businessName || rec.name };
-  const byId = Object.fromEntries((rec.result.models || []).map((m) => [m.id, m]));
+  const byId = Object.fromEntries((rec.result.models || []).map((m) => [m.id, modelePublic(m)]));
   const picked = (rec.picked || []).map((id) => byId[id]).filter(Boolean);
   // Modèles de départ des versions envoyées : le client parcourt les 4 versions de chaque style
   const bases = [...new Set(picked.filter((m) => m.variantOf && !rec.picked.includes(m.variantOf)).map((m) => m.variantOf))].map((id) => byId[id]).filter(Boolean);
