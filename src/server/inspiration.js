@@ -170,17 +170,32 @@ Réponds uniquement avec ce JSON :
 async function appelRecherche(client, b, opts) {
   const cfg = config();
   const lieu = opts.france === false ? {} : { user_location: { type: 'approximate', country: 'FR', timezone: 'Europe/Paris' } };
-  const tools = opts.webOk ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: opts.maxRecherches || 8, ...lieu }] : undefined;
-  const messages = [{ role: 'user', content: opts.consigne ? opts.consigne(opts) : consigneRecherche(b, opts) }];
-  let msg;
-  for (let tour = 0; tour < 4; tour++) {
-    msg = await client.messages.create({ model: cfg.model, max_tokens: 4000, messages, ...(tools ? { tools } : {}) }, { timeout: 120_000, maxRetries: 1 });
-    if (msg.stop_reason !== 'pause_turn') break;
-    // Recherche longue mise en pause par l'API : on renvoie la réponse telle quelle pour qu'elle continue
-    messages.push({ role: 'assistant', content: msg.content });
+  // Outil de recherche récent (il trie lui-même les pages avant de les lire : plus rapide et plus juste) ;
+  // l'ancien reste en relais si le modèle configuré ne le connaît pas
+  const outil = (type) => (opts.webOk ? [{ type, name: 'web_search', max_uses: opts.maxRecherches || 8, ...lieu }] : undefined);
+  const contenu = opts.consigne ? opts.consigne(opts) : consigneRecherche(b, opts);
+  const essayer = async (tools) => {
+    const messages = [{ role: 'user', content: contenu }];
+    let msg;
+    for (let tour = 0; tour < 4; tour++) {
+      msg = await client.messages.create({ model: cfg.model, max_tokens: 4000, messages, ...(tools ? { tools } : {}) }, { timeout: 120_000, maxRetries: 1 });
+      if (msg.stop_reason !== 'pause_turn') break;
+      // Recherche longue mise en pause par l'API : on renvoie la réponse telle quelle pour qu'elle continue
+      messages.push({ role: 'assistant', content: msg.content });
+    }
+    return parseJsonLoose(texteDe(msg));
+  };
+  if (!opts.webOk) return essayer(undefined);
+  try {
+    return await essayer(outil(OUTIL_RECHERCHE));
+  } catch (e) {
+    if (!(e?.status === 400 && /web_search_2026|tool|not supported|unsupported|unknown/i.test(String(e?.message || '')))) throw e;
+    console.warn('[inspiration] outil de recherche récent refusé, ancien outil :', String(e?.message || '').slice(0, 160));
+    return essayer(outil(OUTIL_RECHERCHE_RELAIS));
   }
-  return parseJsonLoose(texteDe(msg));
 }
+const OUTIL_RECHERCHE = 'web_search_20260318';
+const OUTIL_RECHERCHE_RELAIS = 'web_search_20250305';
 
 // Erreur de lecture du JSON (pas d'erreur de l'API) : message clair
 const illisible = (e) => !e?.status && /JSON|illisible/i.test(String(e?.message || ''));
@@ -225,14 +240,17 @@ function blocConsigne(consigne) {
   if (!consigne) return '';
   return `\nCe que l'agence cherche (à respecter en priorité ; si elle cite une ville, une région ou un pays, cherche là plutôt qu'à l'endroit ci-dessus ; si elle cite un style, choisis des sites de ce style ; si elle cite des sites, trouve des sites qui leur ressemblent, sans redonner ces adresses) : « ${consigne} »`;
 }
-function consigneCollecte({ metier, specialite, consigneAgence: consigne, angle, combien, connus, webOk }) {
+// Deux recherches partent en même temps pour un métier : la seconde passe par d'autres chemins,
+// pour que les deux ne trouvent pas les mêmes sites
+const PISTE_AUTRES_CHEMINS = `\nCette recherche tourne en même temps qu'une autre plus directe : passe par d'autres chemins (articles « les plus beaux sites de… », galeries, presse, annuaires de créateurs, villes moins évidentes) pour trouver des sites différents.`;
+function consigneCollecte({ metier, specialite, consigneAgence: consigne, angle, combien, connus, webOk, piste }) {
   const a = angleCollecte(angle) || ANGLES_COLLECTE[0];
   const label = SECTORS.find((s) => s.id === metier)?.label || metier;
-  if (a.leaders) return consigneLeaders({ label, specialite, consigne, a, combien, connus, webOk });
+  if (a.leaders) return consigneLeaders({ label, specialite, consigne, a, combien, connus, webOk, piste });
   return `Tu aides une agence web française à constituer une bibliothèque d'inspiration : des sites internet remarquables, authentiques et uniques, classés par métier. Elle s'en sert pour créer des sites originaux à ses clients (jamais pour copier).
 
 Métier : ${label}${specialite ? `\nSpécialité visée cette fois : ${specialite}` : ''}
-Où chercher cette fois : ${a.consigne}${blocConsigne(consigne)}
+Où chercher cette fois : ${a.consigne}${blocConsigne(consigne)}${piste === 'autres-chemins' ? PISTE_AUTRES_CHEMINS : ''}
 
 Trouve ${combien} sites internet d'entreprises indépendantes de ce métier${specialite ? ' (de préférence de cette spécialité)' : ''} :
 - authentiques : une vraie identité (vraies photos, ton personnel, mise en page pensée pour l'entreprise), pas un thème générique ;
@@ -249,11 +267,11 @@ Réponds uniquement avec ce JSON :
 }
 
 // Les sites les plus visités d'un métier : ils servent surtout à mesurer la mise en forme qui marche
-function consigneLeaders({ label, specialite, consigne, a, combien, connus, webOk }) {
+function consigneLeaders({ label, specialite, consigne, a, combien, connus, webOk, piste }) {
   return `Tu aides une agence web française à mesurer ce qui marche dans un métier : tailles de texte, espacements, couleurs, boutons. Pour cela, elle étudie les sites qui attirent le plus de visiteurs.
 
 Métier : ${label}${specialite ? `\nSpécialité visée cette fois : ${specialite}` : ''}
-Où chercher cette fois : ${a.consigne}${blocConsigne(consigne)}
+Où chercher cette fois : ${a.consigne}${blocConsigne(consigne)}${piste === 'autres-chemins' ? '\nCette recherche tourne en même temps qu’une autre : cherche plutôt des réseaux et enseignes moins évidents que les tout premiers du classement.' : ''}
 
 Trouve ${combien} sites internet d'entreprises de ce métier parmi les plus visités en France${specialite ? ' (de préférence de cette spécialité)' : ''} :
 - des enseignes nationales, des réseaux, des franchises ou de grosses entreprises du secteur : ici c'est accepté, c'est même le but ;
@@ -268,10 +286,10 @@ Réponds uniquement avec ce JSON :
 {"sites":[{"url":"https://…","nom":"…","pays":"…","pourquoi":"une phrase : pourquoi il est très visité"}]}`;
 }
 
-export async function rechercherPourCollecte({ metier, specialite = '', consigne = '', angle = 'france', combien = 5, connus = [] }) {
+export async function rechercherPourCollecte({ metier, specialite = '', consigne = '', angle = 'france', combien = 5, connus = [], piste = '' }) {
   const client = claude();
   const france = Boolean(angleCollecte(angle)?.france);
-  const opts = { metier, specialite, consigne: consigneCollecte, angle, combien, connus, france, maxRecherches: 6, consigneAgence: consigne };
+  const opts = { metier, specialite, consigne: consigneCollecte, angle, combien, connus, france, maxRecherches: 4, consigneAgence: consigne, piste };
   let data;
   let recherche = 'web';
   try {
@@ -349,7 +367,15 @@ Réponds uniquement en JSON :
 
 const NOMS_CAPTURES = { ecran: 'Haut de la page d’accueil sur ordinateur', accueil: 'Page d’accueil entière sur ordinateur', mobile: 'Page d’accueil sur téléphone', 'page-1': 'Une page intérieure', 'page-2': 'Une autre page intérieure' };
 
-export async function analyserVisite(visite, { brief, source }) {
+// Avec une consigne de l'agence (collecte orientée) : l'IA dit aussi si le site y correspond
+const SCHEMA_CONSIGNE = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['conforme', 'pourquoi'],
+  properties: { conforme: { type: 'string', enum: ['oui', 'en_partie', 'non'] }, pourquoi: { type: 'string' } },
+};
+
+export async function analyserVisite(visite, { brief, source, consigne = '' }) {
   const client = claude();
   const r = visite.releve || {};
   const contexte = [
@@ -381,8 +407,16 @@ export async function analyserVisite(visite, { brief, source }) {
     content.push({ type: 'text', text: NOMS_CAPTURES[nom] + ' :' });
     content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: c.buffer.toString('base64') } });
   }
+  const avecConsigne = Boolean(consigne);
+  if (avecConsigne) {
+    content.push({
+      type: 'text',
+      text: `Consigne de l'agence pour cette collecte : « ${S(consigne, 400)} ». Dans « consigne », dis si ce site y correspond : « oui », « en_partie » (proche, utile quand même) ou « non » (hors sujet : autre métier, autre lieu demandé, style opposé, chaîne alors qu'on veut des indépendants…), avec une phrase courte qui explique.`,
+    });
+  }
   content.push({ type: 'text', text: 'Donne ton analyse en JSON.' });
-  const data = await demanderJson(client, { max_tokens: 2500, system: SYSTEM_ANALYSE, messages: [{ role: 'user', content }] }, SCHEMA_ANALYSE, 'analyser le site');
+  const schema = avecConsigne ? { ...SCHEMA_ANALYSE, required: [...SCHEMA_ANALYSE.required, 'consigne'], properties: { ...SCHEMA_ANALYSE.properties, consigne: SCHEMA_CONSIGNE } } : SCHEMA_ANALYSE;
+  const data = await demanderJson(client, { max_tokens: 2500, system: SYSTEM_ANALYSE, messages: [{ role: 'user', content }] }, schema, 'analyser le site');
   const hex = (h) => (/^#[0-9a-f]{6}$/i.test(String(h || '').trim()) ? String(h).trim().toLowerCase() : '');
   return {
     nom: S(data?.nom, 80),
@@ -402,6 +436,7 @@ export async function analyserVisite(visite, { brief, source }) {
     note: Math.max(1, Math.min(5, Math.round(Number(data?.note) || 3))),
     originalite: Math.max(1, Math.min(5, Math.round(Number(data?.originalite) || 3))),
     identite: source === 'actuel' ? S(data?.identite, 300) : '',
+    ...(avecConsigne ? { consigne: { conforme: ['oui', 'en_partie', 'non'].includes(data?.consigne?.conforme) ? data.consigne.conforme : 'oui', pourquoi: S(data?.consigne?.pourquoi, 200) } } : {}),
   };
 }
 
@@ -788,7 +823,7 @@ function avecDelai(promesse, ms, message) {
 
 // Visite (un navigateur neuf par site, fermé juste après), analyse et rangement dans la bibliothèque.
 // brief : celui du client (ou { sector, specialite } pour la collecte) ; metier : rangé dans l'index.
-export async function traiterSite(c, { brief = {}, metier = '', collecte = '' } = {}) {
+export async function traiterSite(c, { brief = {}, metier = '', collecte = '', consigne = '' } = {}) {
   let visite;
   let navigateur;
   try {
@@ -801,13 +836,19 @@ export async function traiterSite(c, { brief = {}, metier = '', collecte = '' } 
   // Rang de fréquentation demandé pendant la visite (jamais bloquant)
   const rang = rangTranco(c.url).catch(() => null);
   try {
-    visite = await avecDelai(visiterSite(navigateur, c.url), SITE_MAX_MS, 'La visite du site a pris trop de temps.');
+    // Collecte : une seule page intérieure (environ 30 % plus rapide) ; dossier client : deux
+    visite = await avecDelai(visiterSite(navigateur, c.url, { interieures: collecte ? 1 : 2 }), SITE_MAX_MS, 'La visite du site a pris trop de temps.');
   } finally {
     await navigateur.close().catch(() => {});
   }
   const frequentation = await Promise.race([rang, new Promise((r) => setTimeout(() => r(null), 3000))]);
   visite.frequentation = frequentation;
-  const analyse = await analyserVisite(visite, { brief, source: c.source });
+  // Un site cité dans la consigne est gardé ; les autres doivent y correspondre
+  const aVerifier = consigne && !c.cite ? consigne : '';
+  const analyse = await analyserVisite(visite, { brief, source: c.source, consigne: aVerifier });
+  if (aVerifier && analyse.consigne?.conforme === 'non') {
+    throw new InspirationError(`Ne correspond pas à ta consigne${analyse.consigne.pourquoi ? ` : ${analyse.consigne.pourquoi}` : '.'}`, 'hors_consigne');
+  }
   const siteId = c.siteId;
   const captures = [];
   for (const cap of visite.captures) {

@@ -268,20 +268,71 @@ function avecDelai(promesse, ms, message) {
   return Promise.race([promesse, new Promise((_, rej) => (t = setTimeout(() => rej(new InspirationError(message, 'lent')), ms)))]).finally(() => clearTimeout(t));
 }
 
-async function faireRecherche(run, t) {
+// Deux recherches partent en même temps pour un métier (la seconde par d'autres chemins, ou sous
+// l'angle suivant quand l'agence n'en a pas imposé). Chaque lot trouvé est remis à onLot dès qu'il
+// arrive : les visites commencent sans attendre l'autre recherche.
+export function voletsRecherche(t, { angleImpose = '' } = {}) {
+  const a = ANGLES_COLLECTE.find((x) => x.id === t.angle) || ANGLES_COLLECTE[0];
+  let second = a.id;
+  if (!angleImpose && !a.leaders) {
+    const autres = ANGLES_COLLECTE.filter((x) => !x.leaders);
+    second = autres[(autres.findIndex((x) => x.id === a.id) + 1) % autres.length].id;
+  }
+  return [
+    { angle: a.id, piste: '' },
+    { angle: second, piste: 'autres-chemins' },
+  ];
+}
+
+export async function faireRecherche(run, t, { onLot } = {}) {
   const idx = await getInspirationIndex();
   const connusMetier = Object.values(idx.sites)
     .filter((e) => e.metiers?.includes(t.metier))
     .sort((a, b) => String(b.visiteLe).localeCompare(String(a.visiteLe)))
     .map((e) => e.domaine);
   const dejaLa = new Set([...connusMetier, ...run.candidats.map((c) => domaineDe(c.url))]);
-  const { sites, recherche } = await avecDelai(
-    rechercherPourCollecte({ metier: t.metier, specialite: t.specialite, consigne: run.consigne || '', angle: t.angle, combien: run.parMetier + reserve(run.parMetier), connus: connusMetier }),
-    RECHERCHE_MAX_MS,
-    'La recherche a pris trop de temps.'
+  const total = run.parMetier + reserve(run.parMetier);
+  let file = Promise.resolve();
+  let recherche = 'web';
+  const lots = voletsRecherche(t, { angleImpose: run.angle || '' }).map((v) =>
+    avecDelai(
+      rechercherPourCollecte({ metier: t.metier, specialite: t.specialite, consigne: run.consigne || '', angle: v.angle, piste: v.piste, combien: Math.ceil(total * 0.6), connus: connusMetier }),
+      RECHERCHE_MAX_MS,
+      'La recherche a pris trop de temps.'
+    ).then(({ sites, recherche: r }) => {
+      if (r === 'memoire') recherche = 'memoire';
+      const nouveaux = sites.filter((s) => !dejaLa.has(domaineDe(s.url)));
+      for (const s of nouveaux) dejaLa.add(domaineDe(s.url));
+      // Les lots sont enregistrés l'un après l'autre
+      file = file.then(() => onLot?.(nouveaux, r)).catch(() => {});
+      return file.then(() => nouveaux.length);
+    })
   );
-  const nouveaux = sites.filter((s) => !dejaLa.has(domaineDe(s.url))).slice(0, run.parMetier + reserve(run.parMetier));
-  return { nouveaux, recherche };
+  const res = await Promise.allSettled(lots);
+  if (res.every((x) => x.status === 'rejected')) throw res[0].reason;
+  return { trouves: res.reduce((n, x) => n + (x.status === 'fulfilled' ? x.value : 0), 0), recherche };
+}
+
+// Ajoute un lot de sites trouvés aux candidats d'une collecte. Les premiers jusqu'à l'objectif du
+// métier sont à visiter ; les suivants sont des réserves (visitées si des sites sont écartés).
+export function ajouterLot(run, t, nouveaux) {
+  const pris = new Set(run.candidats.map((c) => domaineDe(c.url)));
+  const duMetier = () => run.candidats.filter((c) => c.metier === t.metier && !c.cite);
+  const plafond = run.parMetier + reserve(run.parMetier) + 2;
+  let ajoutes = 0;
+  for (const s of nouveaux) {
+    const d = domaineDe(s.url);
+    if (pris.has(d)) continue;
+    if (duMetier().length >= plafond * (t.complement ? 2 : 1)) break;
+    pris.add(d);
+    const principaux = duMetier().filter((c) => !c.reserve).length;
+    run.candidats.push({
+      siteId: siteIdDe(s.url), url: s.url, nom: s.nom, pays: s.pays || '', pourquoi: s.pourquoi || '', metier: t.metier, specialite: t.specialite,
+      reserve: principaux >= run.parMetier, etat: 'a_faire', prisLe: null, essais: 0, raison: '',
+    });
+    ajoutes++;
+  }
+  return ajoutes;
 }
 
 async function faireSite(run, c) {
@@ -293,8 +344,8 @@ async function faireSite(run, c) {
     return 'deja';
   }
   await traiterSite(
-    { url: c.url, nom: c.nom, source: 'collecte', pourquoi: c.pourquoi, siteId: c.siteId, specialite: c.specialite },
-    { brief: { sector: c.metier, specialite: c.specialite }, metier: c.metier, collecte: run.id }
+    { url: c.url, nom: c.nom, source: 'collecte', pourquoi: c.pourquoi, siteId: c.siteId, specialite: c.specialite, cite: Boolean(c.cite) },
+    { brief: { sector: c.metier, specialite: c.specialite }, metier: c.metier, collecte: run.id, consigne: run.consigne || '' }
   );
   return 'ajoute';
 }
@@ -377,7 +428,7 @@ export async function avancerCollecte({ w, runId, origine }) {
       run.majLe = maintenant();
       run.ouvriers = run.ouvriers || {};
       run.ouvriers[cle] = { actif: true, vuLe: maintenant() };
-      unite = { type: u.type, i: u.i, x: structuredClone(x), parMetier: run.parMetier, consigne: run.consigne || '', candidats: structuredClone(run.candidats) };
+      unite = { type: u.type, i: u.i, x: structuredClone(x), parMetier: run.parMetier, consigne: run.consigne || '', angle: run.angle || '', candidats: structuredClone(run.candidats) };
       return c;
     });
     if (fin || arret === 'rien' || arret === 'autre' || arret === 'arrete' || arret === 'fini' || arret === 'erreur') return { continuer: false };
@@ -390,36 +441,36 @@ export async function avancerCollecte({ w, runId, origine }) {
     if (unite.type === 'recherche') {
       const t = unite.x;
       try {
-        const { nouveaux, recherche } = await faireRecherche({ parMetier: unite.parMetier, consigne: unite.consigne, candidats: unite.candidats }, t);
-        let reveil = false;
+        let ajoutesTotal = 0;
+        const { trouves, recherche } = await faireRecherche({ parMetier: unite.parMetier, consigne: unite.consigne, candidats: unite.candidats, angle: unite.angle }, t, {
+          onLot: async (nouveaux, r) => {
+            let reveil = false;
+            await enregistrer(runId, cle, (run) => {
+              if (r === 'memoire') {
+                run.recherche = 'memoire';
+                run.note = 'Recherche web désactivée dans la console Claude (platform.claude.com › Settings › Capabilities) : sites proposés de mémoire par l’IA, sans vérification.';
+              } else if (!run.recherche) run.recherche = 'web';
+              const tache = memeUnite(run.taches, t);
+              const n = ajouterLot(run, tache || t, nouveaux);
+              ajoutesTotal += n;
+              if (tache) tache.trouves = (tache.trouves || 0) + n;
+              reveil = n > 0 && Object.values(run.ouvriers || {}).some((o) => !o.actif);
+              run.alerte = '';
+            });
+            // Les visites commencent dès le premier lot
+            if (reveil && origine) await reveiller(origine, runId);
+          },
+        });
         await enregistrer(runId, cle, (run) => {
           const tache = memeUnite(run.taches, t);
-          if (recherche === 'memoire') {
-            run.recherche = 'memoire';
-            run.note = 'Recherche web désactivée dans la console Claude (platform.claude.com › Settings › Capabilities) : sites proposés de mémoire par l’IA, sans vérification.';
-          } else if (!run.recherche) run.recherche = 'web';
-          const pris = new Set(run.candidats.map((c) => domaineDe(c.url)));
-          let rang = 0;
-          for (const s of nouveaux) {
-            const d = domaineDe(s.url);
-            if (pris.has(d)) continue;
-            pris.add(d);
-            run.candidats.push({
-              siteId: siteIdDe(s.url), url: s.url, nom: s.nom, pays: s.pays || '', pourquoi: s.pourquoi || '', metier: t.metier, specialite: t.specialite,
-              reserve: rang >= run.parMetier, etat: 'a_faire', prisLe: null, essais: 0, raison: '',
-            });
-            rang++;
-          }
           // Ce qui a vraiment été ajouté (un site peut avoir été trouvé en même temps pour un autre métier)
-          const ailleurs = nouveaux.length - rang;
+          const ailleurs = Math.max(0, trouves - ajoutesTotal);
           if (tache) {
-            const notes = [!rang ? 'Aucun nouveau site trouvé cette fois.' : '', ailleurs > 0 ? `${ailleurs} déjà prévu${ailleurs > 1 ? 's' : ''} pour un autre métier.` : ''].filter(Boolean);
-            Object.assign(tache, { etat: 'fait', prisLe: null, trouves: (tache.trouves || 0) + rang, note: notes.join(' ') });
+            const notes = [!ajoutesTotal ? 'Aucun nouveau site trouvé cette fois.' : '', ailleurs > 0 ? `${ailleurs} déjà prévu${ailleurs > 1 ? 's' : ''} ailleurs ou en trop.` : ''].filter(Boolean);
+            Object.assign(tache, { etat: 'fait', prisLe: null, note: notes.join(' ') });
           }
-          reveil = rang > 0 && Object.values(run.ouvriers || {}).some((o) => !o.actif);
-          run.alerte = '';
+          if (!run.recherche) run.recherche = recherche;
         });
-        if (reveil && origine) await reveiller(origine, runId);
       } catch (e) {
         const stop = await echec(runId, cle, e, {
           marquer: (run, raison) => {
@@ -440,7 +491,7 @@ export async function avancerCollecte({ w, runId, origine }) {
 
     const c = unite.x;
     try {
-      const resultat = await faireSite({ id: runId }, c);
+      const resultat = await faireSite({ id: runId, consigne: unite.consigne }, c);
       await enregistrer(runId, cle, (run) => {
         const x = memeUnite(run.candidats, c);
         if (x) Object.assign(x, { etat: resultat, prisLe: null, raison: '' });
