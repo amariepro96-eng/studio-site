@@ -8,6 +8,7 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import { mesurerDesign, nettoyerDesign } from '../engine/mesures.js';
+import { observerEffets, nettoyerEffets } from '../engine/effets.js';
 
 export const AGENT = 'StudioSiteInspiration';
 const UA_BUREAU = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 ${AGENT}/1.0`;
@@ -430,8 +431,13 @@ export async function visiterSite(browser, url, { interieures = 2 } = {}) {
     final = page.url();
     if (!(await sure(final))) throw new VisiteError('Adresse refusée après redirection.', 'refuse');
     await bannieres(page);
-    await defiler(page, HAUT_BUREAU);
+    // Effets (apparitions, parallaxe, fond qui change…) : relevés pendant le premier défilement,
+    // avant que les blocs soient déjà apparus. Ce défilement charge aussi les images « paresseuses ».
+    const effets = await page.evaluate(observerEffets, HAUT_BUREAU).catch(() => null);
+    if (!effets) await defiler(page, HAUT_BUREAU);
     rel = await page.evaluate(releve);
+    rel.effets = nettoyerEffets(effets);
+    if (!rel.effets) delete rel.effets;
     rel.couleurs = (rel.couleurs || []).map(enHex).filter(Boolean);
     // Mesures de mise en forme (tailles, interlignes, espaces, boutons) : bornées avant d'être gardées
     designBureau = await page.evaluate(mesurerDesign).catch(() => null);

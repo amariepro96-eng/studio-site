@@ -10,6 +10,7 @@ import { TRAME_MAP, TRAMES_INSPIRATION } from '../../engine/trames.js';
 import { SOURCES, vignette } from './InspirationDossier.jsx';
 import { lignesReperes, niveauFrequentation, reperesDe, resumeDesign } from '../../engine/mesures.js';
 import Collecte from './Collecte.jsx';
+import { EFFETS, NIVEAUX, lignesEffets } from '../../engine/effets.js';
 
 const fmtJour = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const metierLabel = (id) => SECTORS.find((s) => s.id === id)?.label || id;
@@ -154,6 +155,16 @@ function Fiche({ id, usage = 0, onFermer, onRetire }) {
                       <li key={i}>{x}</li>
                     ))}
                     {fiche.frequentation?.rang > 0 && <li>Rang {fiche.frequentation.rang.toLocaleString('fr-FR')} dans le classement mondial des sites les plus visités (Tranco).</li>}
+                  </ul>
+                </>
+              )}
+              {fiche.releve?.effets && (
+                <>
+                  <h3>Effets</h3>
+                  <ul className="insp-liste small">
+                    {lignesEffets(fiche.releve.effets).map((x, i) => (
+                      <li key={i}>{x}</li>
+                    ))}
                   </ul>
                 </>
               )}
@@ -332,12 +343,94 @@ function Catalogue({ sites, onFonction, onOuvrir }) {
 }
 
 // Repères de mise en forme d'un métier : ce que font les sites mesurés, les plus visités comptant davantage
-function MiseEnForme({ sites, onOuvrir }) {
+// Effets des sites (sobre / animé / plein la vue) et relevé des sites collectés avant cette mesure
+function Effets({ sites, onOuvrir, onReleve }) {
+  const [restants, setRestants] = useState(null);
+  const [enCours, setEnCours] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    api('/api/agence/inspiration/effets')
+      .then((d) => setRestants(d.restants))
+      .catch(() => {});
+  }, []);
+  async function relever() {
+    setEnCours(true);
+    setMsg('');
+    try {
+      let r = { restants: restants || 1 };
+      let tours = 0;
+      // Un appel travaille environ 3 minutes ; on rappelle tant qu'il en reste et que ça avance
+      while (r.restants > 0 && tours < 30) {
+        r = await api('/api/agence/inspiration/effets', { method: 'POST', body: {} });
+        setRestants(r.restants);
+        onReleve?.();
+        tours++;
+        if (!r.faits) break;
+      }
+      setMsg(r.restants > 0 ? `Arrêté : ${r.restants} site${r.restants > 1 ? 's' : ''} restent à relever. Tu peux relancer.` : 'Tous les sites ont leurs effets relevés.');
+    } catch (e) {
+      setMsg(e.message);
+    } finally {
+      setEnCours(false);
+    }
+  }
+  const avec = sites.filter((s) => s.effets);
+  const parNiveau = Object.keys(NIVEAUX).map((n) => ({ n, l: avec.filter((s) => s.effets.niveau === n) }));
+  const courants = EFFETS.map((e) => ({ ...e, nb: avec.filter((s) => s.effets.liste.includes(e.id)).length })).filter((e) => e.nb > 0).sort((a, b) => b.nb - a.nb);
+  const spectaculaires = avec.filter((s) => s.effets.niveau !== 'sobre').sort((a, b) => b.effets.score - a.effets.score);
+  return (
+    <section>
+      <h2>Effets</h2>
+      <p className="muted small">
+        L’agent fait défiler chaque site et note ses effets : blocs qui apparaissent, parallaxe, fond qui change de couleur, bandeaux qui défilent, titres animés, 3D, vidéo en fond, survols… Il classe
+        le site en « sobre », « animé » ou « plein la vue ».
+      </p>
+      {avec.length > 0 && (
+        <ul className="insp-liste">
+          {parNiveau.map(({ n, l }) => (
+            <li key={n}>
+              <strong>{NIVEAUX[n].label}</strong> : {l.length} site{l.length > 1 ? 's' : ''} ({NIVEAUX[n].detail})
+            </li>
+          ))}
+          {courants.length > 0 && <li>Les plus fréquents : {courants.slice(0, 6).map((e) => `${e.label.toLowerCase()} (${e.nb})`).join(' · ')}</li>}
+        </ul>
+      )}
+      {restants > 0 && (
+        <p className="small">
+          {restants} site{restants > 1 ? 's' : ''} {restants > 1 ? 'ont été collectés' : 'a été collecté'} avant ce relevé.{' '}
+          <button type="button" className="btn secondary small" onClick={relever} disabled={enCours}>
+            {enCours ? 'Relevé en cours…' : 'Relever leurs effets'}
+          </button>{' '}
+          <span className="muted">Sans IA, aucun frais : une visite de la page d’accueil par site (environ 15 secondes chacun).</span>
+        </p>
+      )}
+      {enCours && <Spinner />}
+      {msg && <p className="small">{msg}</p>}
+      {spectaculaires.length > 0 && (
+        <ul className="insp-trouvailles">
+          {spectaculaires.slice(0, 12).map((s) => (
+            <li key={s.id}>
+              <button type="button" onClick={() => onOuvrir(s.id)}>
+                <strong>{s.nom}</strong>
+                <span className="muted small">
+                  {NIVEAUX[s.effets.niveau].label} · {s.effets.liste.map((id) => EFFETS.find((e) => e.id === id)?.label.split(' (')[0].toLowerCase()).filter(Boolean).slice(0, 3).join(' · ')}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function MiseEnForme({ sites, onOuvrir, onReleve }) {
   const mesures = sites.filter((s) => s.design);
   const r = reperesDe(mesures.map((s) => ({ design: s.design, rang: s.rang, note: s.note })));
   const visites = sites.filter((s) => (s.rang || 0) > 0).sort((a, b) => a.rang - b.rang);
   return (
     <div className="insp-catalogue">
+      <Effets sites={sites} onOuvrir={onOuvrir} onReleve={onReleve} />
       <section>
         <h2>Repères de mise en forme</h2>
         {r ? (
@@ -458,6 +551,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
     );
     if (tri === 'notes') out.sort((a, b) => (b.note || 0) - (a.note || 0));
     if (tri === 'originaux') out.sort((a, b) => (b.originalite || 0) - (a.originalite || 0) || (b.note || 0) - (a.note || 0));
+    if (tri === 'effets') out.sort((a, b) => (b.effets?.score || 0) - (a.effets?.score || 0) || (b.note || 0) - (a.note || 0));
     if (tri === 'visites') out.sort((a, b) => (a.rang > 0 ? a.rang : Infinity) - (b.rang > 0 ? b.rang : Infinity));
     return out;
   }, [duMetier, texte, tri, fonction]);
@@ -539,7 +633,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
               Fonctionnalités
             </button>
             <button type="button" role="tab" aria-selected={vue === 'forme'} className={vue === 'forme' ? 'on' : ''} onClick={() => setVue('forme')}>
-              Mise en forme
+              Mise en forme et effets
             </button>
           </div>
         )}
@@ -582,6 +676,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
                     <option value="notes">Les mieux notés</option>
                     <option value="originaux">Les plus originaux</option>
                     <option value="visites">Les plus visités</option>
+                    <option value="effets">Les plus animés</option>
                   </select>
                 </label>
               </>
@@ -611,7 +706,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
           />
         )}
 
-        {vue === 'forme' && !dossierId && sites && sites.length > 0 && <MiseEnForme sites={duMetier} onOuvrir={ouvrir} />}
+        {vue === 'forme' && !dossierId && sites && sites.length > 0 && <MiseEnForme sites={duMetier} onOuvrir={ouvrir} onReleve={recharger} />}
 
         {vue === 'sites' && sites && sites.length > 0 && liste.length === 0 && <p className="muted">Aucun site ne correspond.</p>}
 
@@ -631,6 +726,7 @@ export default function Inspiration({ studioName, dossierId = '', siteInitial = 
                     {s.specialite || (s.metiers || []).map(metierLabel).slice(0, 2).join(' · ')}
                     {s.originalite >= 4 ? ' · très original' : ''}
                     {niveauFrequentation(s.rang).poids >= 2 ? ' · très visité' : ''}
+                    {s.effets?.niveau === 'spectaculaire' ? ' · plein la vue' : s.effets?.niveau === 'anime' ? ' · animé' : ''}
                     {s.source && SOURCES[s.source] && s.source !== 'metier' && s.source !== 'collecte' ? ` · ${SOURCES[s.source]}` : ''}
                   </span>
                 </span>
