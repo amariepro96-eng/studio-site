@@ -8,6 +8,7 @@ import { PARTS, briefText } from '../engine/prompts.js';
 import { validatePart } from '../engine/validate.js';
 import { formulesTypeIA } from '../engine/lookia.js';
 import { demoContent, demoConcepts, normalizeConcepts, normalizeContent, conceptsToModels } from '../engine/content.js';
+import { nettoyerSurMesure } from '../engine/surmesure.js';
 
 export class GenerationError extends Error {
   constructor(message, code, part) {
@@ -21,6 +22,7 @@ export const PART_LABELS = {
   concepts: 'Choix des 10 directions artistiques',
   core: 'Rédaction des textes principaux',
   pages: 'Préparation des pages secondaires',
+  surMesure: 'Création des modèles sur mesure (effets, couleurs)',
 };
 
 // Erreurs qu'une nouvelle tentative ne corrigera pas
@@ -84,7 +86,9 @@ async function runStep(part, brief, runner, { signal, onPart, precedents = [] })
 
 // `done` : résultats déjà obtenus (pour reprendre à l'étape qui a échoué)
 // `precedents` : les modèles de la génération d'avant (une nouvelle génération ne les redonne pas)
-export async function generateSite(brief, runner, { onPart, signal, done = {}, precedents = [] } = {}) {
+// `surMesure` : combien de modèles l'IA dessine entièrement (surmesure.js), en parallèle des pages
+// secondaires ; un échec ne bloque jamais la génération (le modèle garde sa page habituelle)
+export async function generateSite(brief, runner, { onPart, signal, done = {}, precedents = [], surMesure = 0 } = {}) {
   // Chaque génération tire sa propre répartition des mises en page, hauts de page, titres et fins de page
   const tirage = 1 + Math.floor(Math.random() * 1e6);
   if (!runner) {
@@ -97,7 +101,27 @@ export async function generateSite(brief, runner, { onPart, signal, done = {}, p
     .map((m) => ({ archetype: m.archetype, headline: m.headline || '', ...(m.reference?.id ? { reference: m.reference.id } : {}) }));
   const results = { ...done };
   for (const p of PARTS) if (results[p]) onPart?.(p, 'done');
+  // Pages sur mesure : lancées dès que les textes principaux sont prêts
+  let enCours = null;
+  const lancerSurMesure = () => {
+    if (enCours || !(surMesure > 0) || typeof runner.surMesure !== 'function' || !results.core || signal?.aborted) return;
+    onPart?.('surMesure', 'running');
+    const content = normalizeContent(results.core, results.pages || {}, brief);
+    const eviter = (Array.isArray(precedents) ? precedents : []).map((m) => m?.surMesure?.site?.id).filter(Boolean);
+    enCours = Promise.all(
+      Array.from({ length: surMesure }, (_, rang) =>
+        runner.surMesure({ brief, content, rang, tirage, eviter }, signal).then(
+          (d) => nettoyerSurMesure(d),
+          (e) => {
+            console.warn('[sur-mesure]', rang, e?.message);
+            return null;
+          }
+        )
+      )
+    );
+  };
   for (const part of PARTS) {
+    lancerSurMesure();
     if (results[part]) continue;
     if (signal?.aborted) throw new GenerationError('Génération annulée.', 'cancelled', part);
     try {
@@ -107,18 +131,28 @@ export async function generateSite(brief, runner, { onPart, signal, done = {}, p
       throw e;
     }
   }
+  lancerSurMesure();
+  const faits = enCours ? await enCours : [];
+  if (signal?.aborted) throw new GenerationError('Génération annulée.', 'cancelled', 'surMesure');
+  const reussis = faits.filter(Boolean).length;
+  if (enCours) onPart?.('surMesure', reussis ? 'done' : 'failed');
+  const warnings = [];
+  if (enCours && reussis < surMesure) warnings.push(`${surMesure - reussis} modèle${surMesure - reussis > 1 ? 's' : ''} sur mesure n’${surMesure - reussis > 1 ? 'ont' : 'a'} pas abouti : ${surMesure - reussis > 1 ? 'ils gardent' : 'il garde'} la page habituelle.`);
+  let models = conceptsToModels(normalizeConcepts(results.concepts, brief), brief, { trames: results.concepts?.tramesConseillees, tirage, precedents, references: results.concepts?.references });
+  // Les premiers modèles reçoivent leur page sur mesure (polices et couleurs de l'IA sur tout le site)
+  models = models.map((m, i) => (faits[i] ? { ...m, surMesure: faits[i], why: faits[i].pourquoi || m.why } : m));
   return {
     content: normalizeContent(results.core, results.pages, brief),
-    models: conceptsToModels(normalizeConcepts(results.concepts, brief), brief, { trames: results.concepts?.tramesConseillees, tirage, precedents, references: results.concepts?.references }),
+    models,
     source: 'ai',
-    warnings: [],
+    warnings,
   };
 }
 
 // Appel au serveur Next.js (clé API gardée côté serveur). `dossier` : les pistes de l'agent
 // d'inspiration de ce dossier sont ajoutées aux consignes par le serveur.
 export function apiRunner(base = '', { dossier = '' } = {}) {
-  return async (part, brief, signal, { retry = false, precedents = [] } = {}) => {
+  const run = async (part, brief, signal, { retry = false, precedents = [] } = {}) => {
     let res;
     try {
       res = await fetch(`${base}/api/generate`, {
@@ -145,6 +179,19 @@ export function apiRunner(base = '', { dossier = '' } = {}) {
     }
     return json.data;
   };
+  // Une page d'accueil sur mesure (route /api/generate/sur-mesure)
+  run.surMesure = async (payload, signal) => {
+    const res = await fetch(`${base}/api/generate/sur-mesure`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, ...(dossier ? { dossier } : {}) }),
+      signal,
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.data) throw new GenerationError(json?.error || `Le serveur a répondu ${res.status}.`, json?.code || 'server', 'surMesure');
+    return json.data;
+  };
+  return run;
 }
 
 export function apiImages(base = '') {

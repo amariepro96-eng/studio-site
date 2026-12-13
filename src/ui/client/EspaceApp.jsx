@@ -673,6 +673,7 @@ export default function EspaceApp({ id, vueAgence = false }) {
           offre={label}
           heroes={heroes}
           heroModele={modele?.variants?.hero || ''}
+          surMesure={Boolean(modele?.surMesure)}
           ouvrirOnglet={ouvrirOnglet}
         />
       ) : null;

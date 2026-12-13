@@ -9,6 +9,16 @@ import { nomReference } from '../engine/reference.js';
 
 // Site de la bibliothèque d'inspiration dont le modèle part (vue agence seulement, jamais chez le client)
 export function ReferenceLabel({ model }) {
+  // Page d'accueil dessinée par l'IA : le site très animé dont elle part
+  if (model?.surMesure?.html) {
+    const n = model.surMesure.effets?.length || 0;
+    return (
+      <p className="model-mise">
+        Accueil dessiné sur mesure{model.surMesure.site?.nom ? ` d’après ${model.surMesure.site.nom}` : ''}
+        {n ? ` · ${n} effet${n > 1 ? 's' : ''}` : ''}
+      </p>
+    );
+  }
   const nom = nomReference(model?.reference);
   if (!nom) return null;
   const url = model.reference.url;
@@ -29,6 +39,7 @@ export function ReferenceLabel({ model }) {
 
 // Mise en page d'un modèle (vue agence) : « Récit · inspirée de ta bibliothèque »
 export function MiseLabel({ model }) {
+  if (model?.surMesure?.html) return null;
   const nom = nomMise(model?.mise);
   if (!nom) return null;
   return (
@@ -104,7 +115,8 @@ function Header({ mode, appName, modeSwitch, onHome }) {
 // ---------- Génération en cours (3 étapes successives) ----------
 const STATE_TEXT = { done: 'terminé', failed: 'échec', running: 'en cours', retrying: 'nouvelle tentative', pending: 'en attente' };
 
-export function Generating({ progress, onCancel, name, source, failure, onResume, onEdit }) {
+export function Generating({ progress, onCancel, name, source, failure, onResume, onEdit, surMesure = 0 }) {
+  const etapes = surMesure > 0 ? [...PARTS, 'surMesure'] : PARTS;
   return (
     <div className="generating">
       <div className={`gen-visual${failure ? ' stopped' : ''}`} aria-hidden="true">
@@ -117,11 +129,13 @@ export function Generating({ progress, onCancel, name, source, failure, onResume
         {failure
           ? 'Les étapes déjà terminées sont conservées : la reprise repart de l’étape interrompue.'
           : source === 'ai'
-            ? 'Trois étapes, l’une après l’autre. Comptez en général 1 à 3 minutes.'
+            ? surMesure > 0
+              ? `Trois étapes, puis ${surMesure} pages d’accueil dessinées sur mesure. Comptez en général 3 à 5 minutes.`
+              : 'Trois étapes, l’une après l’autre. Comptez en général 1 à 3 minutes.'
             : 'Quelques secondes suffisent.'}
       </p>
       <ol className="gen-list" aria-live="polite">
-        {PARTS.map((id) => {
+        {etapes.map((id) => {
           const st = progress[id] || 'pending';
           return (
             <li key={id} className={`gen-item ${st}`}>

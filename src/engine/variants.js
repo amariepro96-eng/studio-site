@@ -9,6 +9,8 @@ export const VERSION_COUNT = 4;
 
 // Nom affiché : « Rétro », « Rétro, diner américain »…
 export function modelName(m) {
+  // Modèle dessiné sur mesure par l'IA (surmesure.js)
+  if (m?.surMesure?.html) return `Sur mesure : ${m.surMesure.nom || ARCHETYPE_MAP[m.archetype]?.name || 'création'}`;
   const base = ARCHETYPE_MAP[m?.archetype]?.name || m?.archetype || 'Modèle';
   const fl = m?.flavor ? flavorOf(m.archetype, m.flavor) : null;
   if (fl) return `${base}, ${fl.name}`;
@@ -17,6 +19,7 @@ export function modelName(m) {
 
 // Nom court de la version, pour les onglets de « Voir en grand »
 export function versionLabel(m, index = 0) {
+  if (m?.surMesure?.html) return 'Sur mesure';
   const fl = m?.flavor ? flavorOf(m.archetype, m.flavor) : null;
   if (fl) return fl.label;
   if (!m?.version || m.version === 1) return BASE_LABELS[m?.archetype] || 'Original';
@@ -37,6 +40,8 @@ export function versionsOf(base) {
     // Fond clair ou sombre choisi par l'IA : la palette de la version qui correspond (reglages.js)
     paletteIndex: base.reglages?.fond ? undefined : 0,
     variants: undefined,
+    // Les versions 2 à 4 d'un modèle sur mesure reprennent les styles habituels
+    surMesure: undefined,
     // Chaque version a aussi sa propre mise en page (modèles générés depuis la mise à jour « trames »)
     mise: miseDeVersion(base.mise, k + 1),
   }));
